@@ -1,0 +1,21 @@
+﻿@model MistakesVm
+@{
+    ViewData["Title"] = "Работа над ошибками";
+}
+<h1>Работа над ошибками</h1>
+@if (Model.Items.Count == 0)
+{
+    <p class="muted">Нерешённых ошибок нет. Так держать!</p>
+}
+else
+{
+    <p class="muted">Нерешённых заданий: @Model.Items.Count. Реши задание верно, и оно исчезнет из списка.</p>
+    @if (Model.SubjectId != null)
+    {
+        <p><a class="gold cap" asp-action="Mistakes">Показать ошибки по всем предметам</a></p>
+    }
+    <div class="paper" style="max-width:760px;margin-top:20px">
+        <div id="quiz" data-source="mistake"></div>
+    </div>
+    <script type="application/json" id="quizData">@Json.Serialize(Model.Items.Select(i => i.Question).ToList())</script>
+}

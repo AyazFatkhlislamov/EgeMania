@@ -1,0 +1,64 @@
+﻿@model PathVm
+@{
+    ViewData["Title"] = Model.Subject.Name;
+    var titles = new[] { "Лёгкий", "Средний", "Сложный", "Закрепление" };
+    var items = Model.Items.Where(i => i.Node.Level.Number == Model.ActiveLevel).ToList();
+    var offs = new[] { 0, 90, 150, 90, 0, 60 };
+    var k = 0;
+}
+<div class="row between">
+    <div class="row">
+        <a class="icon-btn" asp-controller="Home" asp-action="Hall"><svg class="ic"><use href="#i-back" /></svg></a>
+        <div>
+            <h2 style="margin:0">@Model.Subject.Name</h2>
+            <span class="cap muted">@Model.Subject.MagicName · Хранитель: @Model.Subject.WizardName</span>
+        </div>
+    </div>
+    <span class="pill">@Model.Percent%</span>
+</div>
+
+<div class="tabs">
+    @for (var n = 1; n <= 4; n++)
+    {
+        <a class="@(n == Model.ActiveLevel ? "on" : "")" asp-action="Index" asp-route-id="@Model.Subject.Id" asp-route-level="@n">@n. @titles[n - 1]</a>
+    }
+</div>
+
+<div class="pathwrap">
+    <div class="trail">
+        <svg class="trail-line"></svg>
+        @foreach (var it in items)
+        {
+            var nd = it.Node;
+            var cur = nd.Id == Model.CurrentNodeId;
+            var cls = nd.NodeType + (it.Completed ? " done" : cur ? " cur" : it.Unlocked ? "" : " locked");
+            var icon = nd.NodeType switch { "note" => "scroll", "test" => "book", "exam" => "wand", _ => "hat" };
+            var label = nd.NodeType switch { "note" => "Конспект", "test" => "Тест", "exam" => "Экзамен", _ => "Бой с Колдуном" };
+            <div class="pn-row" style="margin-left:@(offs[k++ % offs.Length])px">
+                @if (it.Unlocked)
+                {
+                    <a class="pn @cls" asp-controller="Lesson" asp-action="Open" asp-route-id="@nd.Id" title="@nd.Title">
+                        <svg class="ic"><use href="@("#i-" + icon)" /></svg>
+                        @if (cur)
+                        {
+                            <span class="pn-go">Продолжить</span>
+                        }
+                    </a>
+                }
+                else
+                {
+                    <span class="pn @cls" title="@nd.Title"><svg class="ic"><use href="@("#i-" + icon)" /></svg></span>
+                }
+                <span class="cap">@label</span>
+            </div>
+        }
+    </div>
+
+    <div class="card sidecard">
+        <b>Прогресс по предмету</b>
+        <div class="cap muted">@Model.Percent%</div>
+        <div class="bar" style="margin:6px 0 10px"><i style="width:@(Model.Percent)%"></i></div>
+        <a asp-controller="Academy" asp-action="Library"><span>Закладки<br /><span class="cap muted">@Model.Bookmarks</span></span><svg class="ic"><use href="#i-right" /></svg></a>
+        <a asp-controller="Academy" asp-action="Mistakes" asp-route-subjectId="@Model.Subject.Id"><span>Работа над ошибками<br /><span class="cap muted">@Model.Mistakes</span></span><svg class="ic"><use href="#i-right" /></svg></a>
+    </div>
+</div>

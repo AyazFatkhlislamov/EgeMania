@@ -1,0 +1,39 @@
+﻿@model BattleResultVm
+@{
+    ViewData["Title"] = "Победа";
+    ViewData["Focus"] = true;
+    var s = Model.State;
+}
+<div class="card" style="text-align:center">
+    <svg class="ic gold" style="width:56px;height:56px"><use href="#i-trophy" /></svg>
+    <h1>Победа!</h1>
+    @if (s.IsFinal)
+    {
+        <p>Великий Искуситель повержен. Великое Равновесие восстановлено, а ты можешь продолжить обучение уже как защитник ЕГЭ-мании.</p>
+    }
+    else
+    {
+        <p>@s.BossName приходит в сознание, признаёт свою вину и отдаёт тебе свой артефакт. Стража уводит его в темницу.</p>
+        <p>Получен Артефакт Первоосновы: <b class="gold">@s.ArtifactName</b></p>
+    }
+
+    <div class="stats">
+        <div class="card"><b>+@s.XpGained</b><span class="cap muted">опыта</span></div>
+        <div class="card"><b>@s.Correct</b><span class="cap muted">атак отражено</span></div>
+        <div class="card"><b>@(s.StartHearts - s.Hearts)</b><span class="cap muted">сердец потеряно</span></div>
+    </div>
+
+    @if (s.RankBefore != Model.RankNow)
+    {
+        <p>Новый ранг: <span class="badge">@Model.RankNow</span></p>
+    }
+    @if (s.NewAchievements.Count > 0)
+    {
+        <p class="muted">Новые достижения: @string.Join(", ", s.NewAchievements)</p>
+    }
+
+    <div class="row" style="justify-content:center;margin-top:16px">
+        <a class="btn btn-gold" asp-controller="Home" asp-action="Hall">В Главный зал</a>
+        <a class="btn btn-line" asp-controller="Academy" asp-action="Altar">К Священному Алтарю</a>
+    </div>
+</div>

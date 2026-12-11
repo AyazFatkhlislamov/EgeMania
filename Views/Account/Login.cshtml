@@ -1,0 +1,23 @@
+﻿@model LoginVm
+@{
+    ViewData["Title"] = "Вход";
+}
+<div class="card auth">
+    <h2>Вход в Академию</h2>
+    <form asp-action="Login" method="post">
+        <div asp-validation-summary="ModelOnly" class="field-err"></div>
+        <div class="field">
+            <label asp-for="Login">Имя или почта</label>
+            <input asp-for="Login" class="inp" />
+            <span asp-validation-for="Login" class="field-err"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Password">Пароль</label>
+            <input asp-for="Password" type="password" class="inp" />
+            <span asp-validation-for="Password" class="field-err"></span>
+        </div>
+        <label class="cap muted"><input asp-for="RememberMe" /> Запомнить меня</label>
+        <button class="btn btn-gold wide" type="submit">Войти</button>
+    </form>
+    <p class="cap muted" style="margin-top:16px">Ещё не в Академии? <a class="gold" asp-action="Register">Поступить</a></p>
+</div>

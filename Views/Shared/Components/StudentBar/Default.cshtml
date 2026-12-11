@@ -1,0 +1,19 @@
+﻿@model StudentBarVm
+<a class="brand top-brand" asp-controller="Home" asp-action="Hall"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания — Великая Академия</a>
+
+<div class="who">
+    <span class="ava">@(Model.UserName.Substring(0, 1).ToUpper())</span>
+    <b>@Model.UserName</b>
+    <span class="badge">@Model.Rank</span>
+</div>
+<div class="top-r">
+    <span class="hearts">
+        @for (var i = 0; i < 3; i++)
+        {
+            <svg class="ic heart @(i < Model.Hearts ? "" : "off")"><use href="#i-heart" /></svg>
+        }
+    </span>
+    <a class="pill" asp-controller="Academy" asp-action="Artifacts">Артефакты: @Model.Artifacts / 4</a>
+    <a class="icon-btn" asp-controller="Home" asp-action="Hall" title="Главный зал"><svg class="ic"><use href="#i-home" /></svg></a>
+    <a class="icon-btn" asp-controller="Academy" asp-action="Profile" title="Профиль"><svg class="ic"><use href="#i-user" /></svg></a>
+</div>

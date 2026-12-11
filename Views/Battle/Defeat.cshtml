@@ -1,0 +1,43 @@
+﻿@using EgeMania.Services
+@model BattleResultVm
+@{
+    ViewData["Title"] = "Кабинет профессора";
+    ViewData["Focus"] = true;
+    var s = Model.State;
+    var rematch = s.IsFinal ? Url.Action("StartFinal", "Battle") : Url.Action("Start", "Battle", new { id = s.SubjectId });
+    var review = s.IsFinal ? Url.Action("Mistakes", "Academy") : Url.Action("Mistakes", "Academy", new { subjectId = s.SubjectId });
+}
+<div class="card">
+    <p class="muted"><i>«Тебе недостаточно сил, чтобы одолеть меня!» — @s.BossName смеётся и исчезает.</i></p>
+    <h2>Кабинет профессора</h2>
+    <p>«Тебе ещё предстоит многое узнать, юный маг. Твой противник оказался сильнее, но это не повод отказываться от своего пути. Вернись к свиткам знаний, исправь свои ошибки и попробуй вновь».</p>
+    <p class="cap muted">Профессор исцелил твои раны: сердца восстановлены.</p>
+
+    <div class="stats">
+        <div class="card"><b>@s.Correct</b><span class="cap muted">решено верно</span></div>
+        <div class="card"><b>@s.Wrong</b><span class="cap muted">ошибок</span></div>
+        <div class="card"><b>@(s.StartHearts - s.Hearts)</b><span class="cap muted">сердец потеряно</span></div>
+        <div class="card"><b>@s.Correct</b><span class="cap muted">атак отражено</span></div>
+    </div>
+
+    <div class="row">
+        <a class="btn btn-gold" href="@review">Разобрать ошибки и взять реванш</a>
+        <a class="btn btn-line" href="@rematch">Сразу в бой</a>
+    </div>
+</div>
+
+@if (Model.Mistakes.Count > 0)
+{
+    <h3 style="margin-top:24px">Задания, на которых ты ошибся</h3>
+    @foreach (var q in Model.Mistakes)
+    {
+        <div class="paper">
+            <span class="tag">Задание ЕГЭ №@q.EgeTaskNumber</span>
+            <p class="qtext">@q.QuestionText</p>
+            <div class="fb bad">
+                <b>Правильный ответ: @GameService.CorrectText(q)</b>
+                <div class="expl"><b>Разбор решения</b><p>@q.Explanation</p></div>
+            </div>
+        </div>
+    }
+}

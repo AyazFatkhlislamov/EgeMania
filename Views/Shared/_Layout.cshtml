@@ -1,0 +1,112 @@
+﻿@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Af
+@{
+    var auth = User.Identity?.IsAuthenticated == true;
+    var focus = auth && (ViewData["Focus"] as bool?) == true;
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var act = ViewContext.RouteData.Values["action"]?.ToString();
+    var menu = new[]
+    {
+        ("Home", "Hall", "home", "Главный зал"),
+        ("Academy", "Library", "book", "Библиотека"),
+        ("Academy", "Artifacts", "gem", "Артефакты"),
+        ("Academy", "Mistakes", "alert", "Ошибки"),
+        ("Academy", "Trials", "trophy", "Испытания"),
+        ("Academy", "Altar", "altar", "Алтарь"),
+        ("Academy", "Profile", "user", "Профиль")
+    };
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf" content="@Af.GetAndStoreTokens(Context).RequestToken" />
+    <title>@ViewData["Title"] — ЕГЭ-мания</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(auth ? (focus ? "focus" : "app") : "guest")">
+    <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14" /></symbol>
+        <symbol id="i-gem" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9zM2 9h20" /></symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.5" /></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3M12 14v4M8 20h8" /></symbol>
+        <symbol id="i-altar" viewBox="0 0 24 24"><path d="M4 20h16M6 20v-4h12v4M8 16v-4h8v4M10 12V8h4v4" /></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z" /></symbol>
+        <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4" /></symbol>
+        <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M14 3v3M12.5 4.5h3M19 9v3M17.5 10.5h3M19 3v2" /></symbol>
+        <symbol id="i-hat" viewBox="0 0 24 24"><path d="M2 19c3 1.5 17 1.5 20 0M6 18L11 4l5 3-3 1 5 10" /></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" /></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></symbol>
+        <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" /></symbol>
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6" /></symbol>
+        <symbol id="i-cloak" viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 0-5 5v12l2.5-2 2.5 2 2.5-2 2.5 2V8a5 5 0 0 0-5-5z" /></symbol>
+        <symbol id="i-mushroom" viewBox="0 0 24 24"><path d="M3 12a9 8 0 0 1 18 0zM9 12v6a3 3 0 0 0 6 0v-6" /></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" /></symbol>
+        <symbol id="s-math" viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM11 7L6 21M13 7l5 14M8 15h8" /></symbol>
+        <symbol id="s-physics" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></symbol>
+        <symbol id="s-chemistry" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10" /></symbol>
+        <symbol id="s-biology" viewBox="0 0 24 24"><path d="M12 22v-9M12 13a5 5 0 1 1 0-10 5 5 0 0 1 0 10zM12 18l-4-3M12 16l4-3" /></symbol>
+        <symbol id="s-history" viewBox="0 0 24 24"><path d="M3 19h18M4 19L3 7l5 5 4-7 4 7 5-5-1 12" /></symbol>
+        <symbol id="s-geography" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" /></symbol>
+        <symbol id="s-literature" viewBox="0 0 24 24"><path d="M20 4c-8 0-13 5-14 14M6 18l-2 2M20 4c0 6-3 10-9 11M9 15h5" /></symbol>
+        <symbol id="s-russian" viewBox="0 0 24 24"><path d="M8 3v18M8 3l8 5-8 5M8 13l8 8" /></symbol>
+        <symbol id="s-informatics" viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8zM5 8h14M12 2v20" /></symbol>
+        <symbol id="s-society" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z" /></symbol>
+        <symbol id="s-english" viewBox="0 0 24 24"><path d="M5 5h12a2 2 0 0 1 2 2v12H7a2 2 0 0 1-2-2zM9 9h6M9 13h6" /></symbol>
+    </svg>
+
+    @if (!auth)
+    {
+        <header class="top">
+            <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+
+            <div class="top-r">
+                <a class="btn btn-line sm" asp-controller="Account" asp-action="Login">Войти</a>
+            </div>
+        </header>
+    }
+    else
+    {
+        <aside class="side">
+            <a class="brand" asp-controller="Home" asp-action="Hall"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+
+            <nav>
+                @foreach (var (c, a, icon, title) in menu)
+                {
+                    <a class="@(ctrl == c && act == a ? "on" : "")" asp-controller="@c" asp-action="@a">
+                        <svg class="ic"><use href="@("#i-" + icon)" /></svg><span>@title</span>
+                    </a>
+                }
+            </nav>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="linkbtn" type="submit">Выйти из Академии</button>
+            </form>
+        </aside>
+        <header class="top">
+            @await Component.InvokeAsync("StudentBar")
+        </header>
+    }
+
+    <div id="toasts">
+        @if (TempData["Success"] is string okMsg)
+        {
+            <div class="toast">@okMsg</div>
+        }
+        @if (TempData["Error"] is string errMsg)
+        {
+            <div class="toast bad">@errMsg</div>
+        }
+    </div>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

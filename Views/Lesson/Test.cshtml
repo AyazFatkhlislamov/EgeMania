@@ -1,0 +1,25 @@
+﻿@model TestVm
+@{
+    ViewData["Title"] = Model.Node.Title;
+    ViewData["Focus"] = true;
+}
+<div class="paper">
+    <div class="row between">
+        <h2 style="margin:0">@Model.Node.Title</h2>
+        <a class="cap muted" asp-controller="Path" asp-action="Index" asp-route-id="@Model.Subject.Id" asp-route-level="@Model.Node.Level.Number">Вернуться к пути</a>
+    </div>
+    <p class="cap muted">@Model.Subject.Name · для зачёта нужно @Model.PassPercent% верных ответов</p>
+
+    @if (Model.Questions.Count == 0)
+    {
+        <p>Задания этой Первоосновы ещё переписывают верховные маги. Этап можно пройти без испытания.</p>
+        <form asp-action="Complete" asp-route-id="@Model.Node.Id" method="post">
+            <button class="btn btn-gold wide" type="submit">Пройти этап</button>
+        </form>
+    }
+    else
+    {
+        <div id="quiz" data-node="@Model.Node.Id" data-source="@Model.Source" data-pass="@Model.PassPercent"></div>
+        <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
+    }
+</div>

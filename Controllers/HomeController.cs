@@ -1,0 +1,180 @@
+using EgeMania.Data;
+using EgeMania.Models;
+using EgeMania.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace EgeMania.Controllers
+{
+    // ---------- Общая база для всех разделов Академии ----------
+    [Authorize]
+    public abstract class AcademyBaseController : Controller
+    {
+        protected readonly AppDbContext Db;
+        protected readonly GameService Game;
+
+        protected AcademyBaseController(AppDbContext db, GameService game)
+        {
+            Db = db;
+            Game = game;
+        }
+
+        protected int Uid => User.GetUserId();
+
+        protected Task<User> CurrentUserAsync()
+        {
+            var id = Uid;
+            return Db.Users.FirstAsync(u => u.Id == id);
+        }
+    }
+
+    // ---------- Шапка: имя, ранг, сердца, артефакты ----------
+    public class StudentBarViewComponent : ViewComponent
+    {
+        private readonly AppDbContext _db;
+        public StudentBarViewComponent(AppDbContext db) => _db = db;
+
+        public async Task<IViewComponentResult> InvokeAsync()
+        {
+            var uid = HttpContext.User.GetUserId();
+            var user = await _db.Users.AsNoTracking().FirstAsync(u => u.Id == uid);
+            var artifacts = await _db.UserSubjects.CountAsync(x => x.UserId == uid && x.ArtifactObtained);
+
+            return View(new StudentBarVm
+            {
+                UserName = user.UserName,
+                Rank = Ranks.GetTitle(user.Xp),
+                Xp = user.Xp,
+                Hearts = user.Hearts,
+                Artifacts = artifacts,
+                IsPremium = user.IsPremium
+            });
+        }
+    }
+
+    // ---------- Лендинг и Главный зал ----------
+    public class HomeController : AcademyBaseController
+    {
+        public HomeController(AppDbContext db, GameService game) : base(db, game) { }
+
+        [AllowAnonymous]
+        public IActionResult Index()
+        {
+            if (User.Identity?.IsAuthenticated == true) return RedirectToAction(nameof(Hall));
+            return View();
+        }
+
+        [AllowAnonymous]
+        public IActionResult Error() =>
+            View(new ErrorViewModel { RequestId = HttpContext.TraceIdentifier });
+
+        public async Task<IActionResult> Hall()
+        {
+            var user = await CurrentUserAsync();
+            await Game.TouchStreakAsync(user);
+            await Db.SaveChangesAsync();
+
+            var uid = user.Id;
+            var subjects = await Db.Subjects.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();
+            var mine = await Db.UserSubjects.AsNoTracking().Where(x => x.UserId == uid).ToListAsync();
+            var percents = await Game.GetSubjectPercentsAsync(uid);
+            var max = user.IsPremium ? 11 : 4;
+
+            var vm = new HallVm
+            {
+                SelectedCount = mine.Count,
+                MaxBooks = max,
+                IsPremium = user.IsPremium,
+                Books = subjects.Select(s =>
+                {
+                    var us = mine.FirstOrDefault(m => m.SubjectId == s.Id);
+                    return new BookVm
+                    {
+                        Subject = s,
+                        Selected = us != null,
+                        Locked = us == null && mine.Count >= max,
+                        BossDefeated = us?.BossDefeated ?? false,
+                        Percent = us != null ? percents.GetValueOrDefault(s.Id) : 0
+                    };
+                }).ToList()
+            };
+            return View(vm);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Select(int id)
+        {
+            var user = await CurrentUserAsync();
+            var uid = user.Id;
+
+            if (!await Db.Subjects.AnyAsync(s => s.Id == id)) return NotFound();
+            if (await Db.UserSubjects.AnyAsync(x => x.UserId == uid && x.SubjectId == id))
+                return RedirectToAction(nameof(Hall));
+
+            var count = await Db.UserSubjects.CountAsync(x => x.UserId == uid);
+            var max = user.IsPremium ? 11 : 4;
+            if (count >= max)
+            {
+                TempData["Error"] = "На бесплатном обучении можно выбрать только 4 книги. Остальные откроет Подписка Академии.";
+            }
+            else
+            {
+                Db.UserSubjects.Add(new UserSubject { UserId = uid, SubjectId = id });
+                await Db.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Hall));
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Unselect(int id)
+        {
+            var uid = Uid;
+            var us = await Db.UserSubjects.FirstOrDefaultAsync(x => x.UserId == uid && x.SubjectId == id);
+            if (us == null) return RedirectToAction(nameof(Hall));
+
+            if (await Db.UserProgress.AnyAsync(p => p.UserId == uid && p.Node.Level.SubjectId == id))
+            {
+                TempData["Error"] = "Путь по этой книге уже начат — отказаться от неё нельзя.";
+            }
+            else
+            {
+                Db.UserSubjects.Remove(us);
+                await Db.SaveChangesAsync();
+            }
+            return RedirectToAction(nameof(Hall));
+        }
+    }
+
+    // ---------- Тернистый путь ----------
+    public class PathController : AcademyBaseController
+    {
+        public PathController(AppDbContext db, GameService game) : base(db, game) { }
+
+        // /Path/Index/{id предмета}?level=1
+        public async Task<IActionResult> Index(int id, int? level)
+        {
+            var uid = Uid;
+            var us = await Db.UserSubjects.AsNoTracking().Include(x => x.Subject)
+                .FirstOrDefaultAsync(x => x.UserId == uid && x.SubjectId == id);
+            if (us == null) return RedirectToAction("Hall", "Home");
+
+            var items = await Game.GetPathAsync(uid, id);
+            var current = items.FirstOrDefault(i => !i.Completed);
+            var active = level ?? current?.Node.Level.Number ?? 4;
+            if (active < 1 || active > 4) active = 1;
+
+            return View(new PathVm
+            {
+                Subject = us.Subject,
+                Items = items,
+                ActiveLevel = active,
+                CurrentNodeId = current?.Node.Id,
+                Percent = items.Count == 0 ? 0 : items.Count(i => i.Completed) * 100 / items.Count,
+                Bookmarks = await Db.UserBookmarks.CountAsync(b => b.UserId == uid && b.Node.Level.SubjectId == id),
+                Mistakes = await Db.UserMistakes.CountAsync(m => m.UserId == uid && !m.IsResolved && m.Question.SubjectId == id),
+                BossDefeated = us.BossDefeated
+            });
+        }
+    }
+}

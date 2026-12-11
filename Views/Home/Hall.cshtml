@@ -1,0 +1,50 @@
+﻿@model HallVm
+@{
+    ViewData["Title"] = "Главный зал";
+}
+<h1>Главный зал</h1>
+<p class="muted">Одиннадцать Первооснов · выбрано книг: @Model.SelectedCount из @Model.MaxBooks</p>
+
+<div class="books">
+    @foreach (var b in Model.Books)
+    {
+        var s = b.Subject;
+        <div class="bk @(b.Selected ? "sel" : "") @(b.BossDefeated ? "done" : "") @(b.Locked ? "lock" : "")" style="--mc:@s.MagicColor">
+            @if (b.BossDefeated)
+            {
+                <span class="bk-mark ok"><svg class="ic"><use href="#i-check" /></svg></span>
+            }
+            else if (b.Locked)
+            {
+                <span class="bk-mark"><svg class="ic"><use href="#i-lock" /></svg></span>
+            }
+            <svg class="ic bk-sym"><use href="@("#s-" + s.Code)" /></svg>
+            <b>@s.Name</b>
+            <span class="magic cap">@s.MagicName</span>
+            <div class="bar"><i style="width:@(b.Percent)%"></i></div>
+
+            @if (b.Selected)
+            {
+                <a class="btn sm js-open @(b.BossDefeated ? "btn-ok" : "btn-gold")" asp-controller="Path" asp-action="Index" asp-route-id="@s.Id">
+                    @(b.BossDefeated ? "Готово" : b.Percent > 0 ? "Продолжить" : "Открыть")
+                </a>
+                @if (b.Percent == 0)
+                {
+                    <form asp-action="Unselect" asp-route-id="@s.Id" method="post">
+                        <button class="linkbtn" type="submit">Отказаться</button>
+                    </form>
+                }
+            }
+            else if (b.Locked)
+            {
+                <a class="btn btn-line sm" asp-controller="Academy" asp-action="Profile">Подписка</a>
+            }
+            else
+            {
+                <form asp-action="Select" asp-route-id="@s.Id" method="post">
+                    <button class="btn btn-line sm" type="submit">Выбрать</button>
+                </form>
+            }
+        </div>
+    }
+</div>

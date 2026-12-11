@@ -1,0 +1,103 @@
+﻿@model ProfileVm
+@{
+    ViewData["Title"] = "Профиль";
+    var u = Model.User;
+    var pct = Model.NextXp == null ? 100 : u.Xp * 100 / Model.NextXp.Value;
+    var slots = Math.Max(4, Model.MageBook.Count);
+    var arts = Model.MageBook.Where(m => m.ArtifactObtained).Take(4).ToList();
+}
+<div class="grid2">
+    <div class="card">
+        <h3>Профиль</h3>
+        <div class="row" style="margin-bottom:14px">
+            <span class="ava big">@(u.UserName.Substring(0, 1).ToUpper())</span>
+            <div>
+                <b style="font-size:20px">@u.UserName</b><br />
+                <span class="badge">@Model.Rank</span>
+            </div>
+        </div>
+        <div class="cap">@u.Xp @(Model.NextXp == null ? "ОП" : "/ " + Model.NextXp + " ОП")</div>
+        <div class="bar" style="margin:6px 0 14px"><i style="width:@(pct)%"></i></div>
+        <div class="kv"><span class="muted">Пройдено Академии</span><b>@Model.AcademyPercent%</b></div>
+        <div class="kv"><span class="muted">Хранителей повержено</span><b>@Model.BossesDefeated / 11</b></div>
+        <div class="kv"><span class="muted">Пройдено этапов</span><b>@Model.CompletedNodes</b></div>
+        <div class="kv"><span class="muted">Серия дней</span><b>@u.StreakDays</b></div>
+        <div class="kv"><span class="muted">Обучение</span><b>@(u.IsPremium ? "Подписка Академии" : "Бесплатно: до 4 книг")</b></div>
+        <div class="row" style="margin-top:12px">
+            <form asp-action="Subscribe" method="post">
+                <button class="btn btn-violet sm" type="submit">@(u.IsPremium ? "Отключить подписку (демо)" : "Подписка Академии (демо)")</button>
+            </form>
+            <form asp-action="Heal" method="post">
+                <button class="btn btn-line sm" type="submit"><svg class="ic heart"><use href="#i-heart" /></svg>Лазарет: @u.Hearts / 3</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Книга мага</h3>
+        <div class="slots">
+            @for (var i = 0; i < slots; i++)
+            {
+                if (i < Model.MageBook.Count)
+                {
+                    var m = Model.MageBook[i];
+                    <a class="slot has @(m.BossDefeated ? "won" : "")" asp-controller="Path" asp-action="Index" asp-route-id="@m.SubjectId">
+                        <span><svg class="ic"><use href="@("#s-" + m.Subject.Code)" /></svg></span>@m.Subject.Name
+                    </a>
+                }
+                else
+                {
+                    <div class="slot"><span><svg class="ic"><use href="#i-book" /></svg></span>Пусто</div>
+                }
+            }
+        </div>
+        <p class="cap muted" style="margin-top:16px">Выбрано @Model.MageBook.Count из @Model.MaxBooks. Символ побеждённой Первоосновы получает золотую рамку.</p>
+    </div>
+
+    <div class="card">
+        <h3>Достижения</h3>
+        <div class="slots">
+            @foreach (var a in Model.Achievements)
+            {
+                var hidden = !a.Earned && a.Achievement.IsHidden;
+                <div class="ach @(a.Earned ? "on" : "")" title="@(hidden ? "Секрет Академии" : a.Achievement.Description + " (+" + a.Achievement.XpReward + " ОП)")">
+                    <span class="ach-c"><svg class="ic"><use href="@(hidden ? "#i-lock" : "#i-trophy")" /></svg></span>
+                    <span class="cap">@(hidden ? "Скрыто" : a.Achievement.Title)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card" id="altar">
+        <h3>Священный Алтарь</h3>
+        <p class="muted">Артефакты Первооснов @Math.Min(4, Model.Artifacts) / 4</p>
+        <div class="slots">
+            @for (var i = 0; i < 4; i++)
+            {
+                if (i < arts.Count)
+                {
+                    <div class="slot won" title="@arts[i].Subject.ArtifactName"><span><svg class="ic"><use href="@("#s-" + arts[i].Subject.Code)" /></svg></span></div>
+                }
+                else
+                {
+                    <div class="slot"><span></span></div>
+                }
+            }
+        </div>
+        <div class="bar violet" style="margin:14px 0"><i style="width:@(Math.Min(4, Model.Artifacts) * 25)%"></i></div>
+        @if (Model.CanStartFinal)
+        {
+            <p class="cap muted"><i>«Четыре силы познаны, четыре испытания пройдены. Но лишь объединив мудрость, можно противостоять тому, кто породил тьму».</i></p>
+            <a class="btn btn-violet wide" asp-controller="Battle" asp-action="StartFinal">Начать финальное испытание</a>
+        }
+        else
+        {
+            <p class="cap muted">Победи четырёх Тёмных Колдунов, чтобы открыть путь к Великому Искусителю.</p>
+            <span class="btn btn-violet wide off">Начать финальное испытание</span>
+        }
+        @if (u.FinalBossDefeated)
+        {
+            <p class="gold" style="margin-top:12px">Великий Искуситель повержен.</p>
+        }
+    </div>
+</div>

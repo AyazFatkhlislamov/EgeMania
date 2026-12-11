@@ -1,0 +1,26 @@
+﻿@model TrialsVm
+@{
+    ViewData["Title"] = "Зал испытаний";
+}
+<h1>Зал испытаний</h1>
+<p class="muted">Пять случайных заданий ЕГЭ по выбранным предметам. На основной путь не влияет.</p>
+
+<div class="chips">
+    <a class="@(Model.SubjectId == null ? "on" : "")" asp-action="Trials">Все предметы</a>
+    @foreach (var s in Model.Subjects)
+    {
+        <a class="@(Model.SubjectId == s.Id ? "on" : "")" asp-action="Trials" asp-route-subjectId="@s.Id">@s.Name</a>
+    }
+</div>
+
+@if (Model.Questions.Count == 0)
+{
+    <p class="muted">Заданий пока нет: выбери книги в Главном зале или дождись наполнения предмета.</p>
+}
+else
+{
+    <div class="paper" style="max-width:760px">
+        <div id="quiz" data-source="trial"></div>
+    </div>
+    <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
+}

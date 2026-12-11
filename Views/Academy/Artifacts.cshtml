@@ -1,0 +1,35 @@
+﻿@model ArtifactsVm
+@{
+    ViewData["Title"] = "Зал артефактов";
+}
+<h1>Зал артефактов</h1>
+<p class="muted">Артефакты Первооснов выпадают с Тёмных Колдунов</p>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="muted" style="margin-top:20px">Сначала выбери книги в Главном зале.</p>
+}
+<div class="tiles">
+    @foreach (var x in Model.Items)
+    {
+        <div class="card @(x.ArtifactObtained ? "won" : "")">
+            <div class="row">
+                <svg class="ic @(x.ArtifactObtained ? "gold" : "muted")" style="width:32px;height:32px"><use href="@(x.ArtifactObtained ? "#s-" + x.Subject.Code : "#i-lock")" /></svg>
+                <div>
+                    <b>@(x.ArtifactObtained ? x.Subject.ArtifactName : "Не получен")</b><br />
+                    <span class="cap muted">@x.Subject.Name · @x.Subject.WizardName</span>
+                </div>
+            </div>
+            <p class="cap muted" style="margin:10px 0 0">@x.Subject.WizardMagic. Попыток боя: @x.BossAttempts</p>
+        </div>
+    }
+</div>
+
+<h3>Артефакты помощи</h3>
+<p class="muted">Каждый можно применить один раз за бой.</p>
+<div class="tiles">
+    <div class="card"><b>Плащ-невидимка</b><p class="cap muted">Заменяет текущее задание на другое с тем же номером ЕГЭ.</p></div>
+    <div class="card"><b>Магическая палочка</b><p class="cap muted">Пропускает задание и наносит колдуну урон.</p></div>
+    <div class="card"><b>Древняя книга знаний</b><p class="cap muted">Показывает теорию к заданию.</p></div>
+    <div class="card"><b>Загадочный гриб</b><p class="cap muted">50/50: подсказка или минус одно сердце.</p></div>
+</div>

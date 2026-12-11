@@ -1,0 +1,47 @@
+﻿@model BattleVm
+@{
+    ViewData["Title"] = "Бой";
+    ViewData["Focus"] = true;
+    var s = Model.State;
+}
+<div id="battle">
+    <div class="b-head">
+        <div class="row">
+            <span class="hearts"></span>
+            <span class="pill" id="bcombo"></span>
+        </div>
+        <div class="b-boss">
+            <b>@s.BossName</b>
+            <span class="cap muted">@s.BossTitle</span>
+            <div class="hp" id="bhp"></div>
+        </div>
+    </div>
+
+    <div class="paper" id="bpaper">
+        <p class="b-line" id="bline"></p>
+        <div id="bq"></div>
+        <div id="bhint"></div>
+        <button class="btn btn-gold wide" id="bbtn" type="button">Ответить</button>
+        <div id="bfb"></div>
+    </div>
+
+    <h3>Артефакты помощи</h3>
+    <div class="arts">
+        <button class="btn btn-line" type="button" data-art="cloak"><svg class="ic"><use href="#i-cloak" /></svg>Плащ-невидимка</button>
+        <button class="btn btn-line" type="button" data-art="wand"><svg class="ic"><use href="#i-wand" /></svg>Палочка</button>
+        <button class="btn btn-line" type="button" data-art="book"><svg class="ic"><use href="#i-book" /></svg>Книга знаний</button>
+        <button class="btn btn-line" type="button" data-art="mushroom"><svg class="ic"><use href="#i-mushroom" /></svg>Гриб 50/50</button>
+    </div>
+</div>
+<script type="application/json" id="battleData">
+    @Json.Serialize(new
+        {
+            question = Model.Question,
+            hearts = s.Hearts,
+            bossHp = s.BossHp,
+            bossMaxHp = s.BossMaxHp,
+            phase = s.Phase,
+            combo = s.Combo,
+            line = Model.Line,
+            used = new { cloak = s.CloakUsed, wand = s.WandUsed, book = s.BookUsed, mushroom = s.MushroomUsed }
+        })</script>

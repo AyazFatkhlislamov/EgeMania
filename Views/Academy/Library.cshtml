@@ -1,0 +1,31 @@
+﻿@model LibraryVm
+@{
+    ViewData["Title"] = "Библиотека";
+}
+<h1>Библиотека</h1>
+<p class="muted">Изученные конспекты и закладки</p>
+
+<div class="grid2" style="margin-top:20px">
+    <div class="card list">
+        <h3>Закладки</h3>
+        @if (Model.Bookmarks.Count == 0)
+        {
+            <p class="muted">Закладок пока нет. Отметь конспект значком закладки.</p>
+        }
+        @foreach (var n in Model.Bookmarks)
+        {
+            <a asp-controller="Lesson" asp-action="Open" asp-route-id="@n.Id"><b>@n.Title</b><span class="cap muted">@n.Level.Subject.Name</span></a>
+        }
+    </div>
+    <div class="card list">
+        <h3>Изученные конспекты</h3>
+        @if (Model.Notes.Count == 0)
+        {
+            <p class="muted">Ты ещё не изучил ни одного свитка.</p>
+        }
+        @foreach (var n in Model.Notes)
+        {
+            <a asp-controller="Lesson" asp-action="Open" asp-route-id="@n.Id"><b>@n.Title</b><span class="cap muted">@n.Level.Subject.Name · модуль @n.Level.Number</span></a>
+        }
+    </div>
+</div>
