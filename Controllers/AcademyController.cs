@@ -10,7 +10,7 @@ namespace EgeMania.Controllers
     {
         public AcademyController(AppDbContext db, GameService game) : base(db, game) { }
 
-        // Профиль, Книга мага, Достижения, Священный Алтарь
+        // Профиль: Книга мага (гримуар) и достижения
         public async Task<IActionResult> Profile()
         {
             var user = await CurrentUserAsync();
@@ -36,11 +36,42 @@ namespace EgeMania.Controllers
                 MageBook = mine,
                 Achievements = all.Select(a => new AchievementVm { Achievement = a, Earned = earned.Contains(a.Id) }).ToList(),
                 Artifacts = artifacts,
-                CanStartFinal = artifacts >= 4
+                CanStartFinal = artifacts >= 4,
+                Bookmarks = await Db.UserBookmarks.CountAsync(b => b.UserId == uid),
+                OpenMistakes = await Db.UserMistakes.CountAsync(m => m.UserId == uid && !m.IsResolved)
             });
         }
 
-        public IActionResult Altar() => Redirect(Url.Action(nameof(Profile)) + "#altar");
+        // Священный Алтарь — отдельная страница
+        public async Task<IActionResult> Altar()
+        {
+            var user = await CurrentUserAsync();
+            var uid = user.Id;
+
+            var obtained = await Db.UserSubjects.AsNoTracking().Include(x => x.Subject)
+                .Where(x => x.UserId == uid && x.ArtifactObtained)
+                .OrderBy(x => x.BossDefeatedAt)
+                .ToListAsync();
+
+            var slots = obtained.Take(4).Select(x => new AltarSlotVm
+            {
+                Filled = true,
+                ArtifactName = x.Subject.ArtifactName,
+                WizardName = x.Subject.WizardName,
+                SubjectName = x.Subject.Name,
+                SubjectCode = x.Subject.Code,
+                Color = x.Subject.MagicColor
+            }).ToList();
+            while (slots.Count < 4) slots.Add(new AltarSlotVm());
+
+            return View(new AltarVm
+            {
+                Slots = slots,
+                Obtained = Math.Min(4, obtained.Count),
+                CanStartFinal = obtained.Count >= 4,
+                FinalDefeated = user.FinalBossDefeated
+            });
+        }
 
         // Библиотека: изученные конспекты и закладки
         public async Task<IActionResult> Library()
@@ -95,26 +126,86 @@ namespace EgeMania.Controllers
             });
         }
 
-        // Зал испытаний: 5 случайных заданий по выбранным предметам
-        public async Task<IActionResult> Trials(int? subjectId)
+        // Зал испытаний: настройка (предмет + 5/10 заданий), затем start=true
+        public async Task<IActionResult> Trials(int? subjectId, int count = 5, bool start = false)
         {
+            if (count != 10) count = 5;
             var uid = Uid;
+
             var subjects = await Db.UserSubjects.AsNoTracking()
                 .Where(x => x.UserId == uid).OrderBy(x => x.Subject.SortOrder)
                 .Select(x => x.Subject).ToListAsync();
 
-            var questions = await Db.Questions.AsNoTracking()
+            var pool = Db.Questions.AsNoTracking()
                 .Where(q => Db.UserSubjects.Any(us => us.UserId == uid && us.SubjectId == q.SubjectId) &&
-                            (subjectId == null || q.SubjectId == subjectId))
-                .OrderBy(q => Guid.NewGuid())
-                .Take(5)
-                .ToListAsync();
+                            (subjectId == null || q.SubjectId == subjectId));
+            var poolSize = await pool.CountAsync();
 
-            return View(new TrialsVm
+            var vm = new TrialsVm
             {
                 Subjects = subjects,
                 SubjectId = subjectId,
-                Questions = questions.Select(QuestionDto.From).ToList()
+                Count = count,
+                PoolSize = poolSize,
+                BonusXp = GameService.TrialBonus(count)
+            };
+
+            if (start && poolSize > 0)
+            {
+                var questions = await pool.OrderBy(q => Guid.NewGuid()).Take(count).ToListAsync();
+                vm.Started = true;
+                vm.Questions = questions.Select(QuestionDto.From).ToList();
+                GameService.SaveTrial(HttpContext.Session, new TrialState
+                {
+                    SubjectId = subjectId,
+                    Ids = questions.Select(q => q.Id).ToList()
+                });
+            }
+            return View(vm);
+        }
+
+        // Итог испытания: считается по ответам, которые сервер запомнил в сессии
+        [HttpPost]
+        public async Task<IActionResult> TrialFinish()
+        {
+            var t = GameService.LoadTrial(HttpContext.Session);
+            if (t == null || t.Ids.Count == 0) return BadRequest();
+
+            var total = t.Ids.Count;
+            var correct = t.Answers.Count(a => a.Value && t.Ids.Contains(a.Key));
+            var percent = correct * 100 / total;
+            var won = percent >= 60;
+            var flawless = correct == total;
+
+            var bonus = 0;
+            var achievements = new List<string>();
+
+            if (!t.Finished)
+            {
+                var user = await CurrentUserAsync();
+                t.Finished = true;
+
+                if (flawless)
+                {
+                    bonus = GameService.TrialBonus(total);
+                    user.Xp += bonus;
+                }
+                if (won) achievements.AddRange(await Game.GrantAllAsync(user, "trial_first"));
+
+                await Game.TouchStreakAsync(user);
+                await Db.SaveChangesAsync();
+                GameService.SaveTrial(HttpContext.Session, t);
+            }
+
+            return Json(new
+            {
+                correct,
+                total,
+                percent,
+                won,
+                flawless,
+                bonusXp = bonus,
+                newAchievements = achievements
             });
         }
 

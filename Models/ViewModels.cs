@@ -53,6 +53,7 @@ namespace EgeMania.Models
         public bool Locked { get; set; }
         public bool BossDefeated { get; set; }
         public int Percent { get; set; }
+        public bool Mandatory { get; set; }          // «Обязательная основа»
     }
 
     public class HallVm
@@ -141,6 +142,7 @@ namespace EgeMania.Models
         public int Hearts { get; set; }
         public int StartHearts { get; set; }
         public int Combo { get; set; }
+        public int ComboStrikes { get; set; }        // усиленных ударов за бой («Мастер комбо»)
         public int Correct { get; set; }
         public int Wrong { get; set; }
         public int CurrentQuestionId { get; set; }
@@ -196,6 +198,27 @@ namespace EgeMania.Models
         public List<AchievementVm> Achievements { get; set; } = new();
         public int Artifacts { get; set; }
         public bool CanStartFinal { get; set; }
+        public int Bookmarks { get; set; }
+        public int OpenMistakes { get; set; }
+    }
+
+    // ---------- Священный Алтарь ----------
+    public class AltarSlotVm
+    {
+        public bool Filled { get; set; }
+        public string ArtifactName { get; set; } = "";
+        public string WizardName { get; set; } = "";
+        public string SubjectName { get; set; } = "";
+        public string Color { get; set; } = "#C5A15B";
+        public string SubjectCode { get; set; } = "";
+    }
+
+    public class AltarVm
+    {
+        public List<AltarSlotVm> Slots { get; set; } = new();
+        public int Obtained { get; set; }            // 0..4
+        public bool CanStartFinal { get; set; }
+        public bool FinalDefeated { get; set; }
     }
 
     public class LibraryVm
@@ -218,11 +241,25 @@ namespace EgeMania.Models
         public int? SubjectId { get; set; }
     }
 
+    // ---------- Зал испытаний ----------
     public class TrialsVm
     {
         public List<Subject> Subjects { get; set; } = new();
         public int? SubjectId { get; set; }
+        public int Count { get; set; } = 5;          // 5 или 10
+        public int PoolSize { get; set; }            // сколько заданий доступно
+        public int BonusXp { get; set; }             // бонус за прохождение без ошибок
+        public bool Started { get; set; }
         public List<QuestionDto> Questions { get; set; } = new();
+    }
+
+    // Состояние испытания (хранится в сессии)
+    public class TrialState
+    {
+        public int? SubjectId { get; set; }
+        public List<int> Ids { get; set; } = new();
+        public Dictionary<int, bool> Answers { get; set; } = new();
+        public bool Finished { get; set; }
     }
 
     public class ArtifactsVm

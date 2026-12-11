@@ -1,7 +1,9 @@
 ﻿using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json;
 using EgeMania.Data;
 using EgeMania.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
 namespace EgeMania.Services
@@ -16,6 +18,9 @@ namespace EgeMania.Services
     {
         private readonly AppDbContext _db;
         public GameService(AppDbContext db) => _db = db;
+
+        // Обязательные Первоосновы: входят в основное обучение, от них нельзя отказаться
+        public static readonly string[] MandatoryCodes = { "russian", "math" };
 
         // ---------- Проверка ответа ----------
         public static string Normalize(string? s) =>
@@ -150,6 +155,45 @@ namespace EgeMania.Services
             return a;
         }
 
+        // Выдаёт несколько достижений, возвращает тексты для уведомлений
+        public async Task<List<string>> GrantAllAsync(User user, params string[] codes)
+        {
+            var result = new List<string>();
+            foreach (var code in codes)
+            {
+                var a = await GrantAsync(user, code);
+                if (a != null) result.Add($"{a.Title} (+{a.XpReward} ОП)");
+            }
+            return result;
+        }
+
+        // «Хранитель свитков»: 3 конспекта в закладках (вызывать после SaveChanges)
+        public async Task<List<string>> CheckBookmarkAchievementsAsync(User user)
+        {
+            var uid = user.Id;
+            if (await _db.UserBookmarks.CountAsync(b => b.UserId == uid) >= 3)
+                return await GrantAllAsync(user, "scroll_keeper");
+            return new List<string>();
+        }
+
+        // «Работа над ошибками»: исправлено 5 ошибок (вызывать после SaveChanges)
+        public async Task<List<string>> CheckMistakeAchievementsAsync(User user)
+        {
+            var uid = user.Id;
+            if (await _db.UserMistakes.CountAsync(m => m.UserId == uid && m.IsResolved) >= 5)
+                return await GrantAllAsync(user, "mistakes_5");
+            return new List<string>();
+        }
+
+        // «Повелитель четырёх стихий»: выбрано 4 книги (вызывать после SaveChanges)
+        public async Task<List<string>> CheckBooksAchievementAsync(User user)
+        {
+            var uid = user.Id;
+            if (await _db.UserSubjects.CountAsync(x => x.UserId == uid) >= 4)
+                return await GrantAllAsync(user, "four_elements");
+            return new List<string>();
+        }
+
         public async Task TouchStreakAsync(User user)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
@@ -175,5 +219,26 @@ namespace EgeMania.Services
                 Source = source
             });
         }
+
+        // ---------- Зал испытаний (состояние хранится в сессии) ----------
+        private const string TrialKey = "trial";
+
+        public static TrialState? LoadTrial(ISession session)
+        {
+            var json = session.GetString(TrialKey);
+            return json == null ? null : JsonSerializer.Deserialize<TrialState>(json);
+        }
+
+        public static void SaveTrial(ISession session, TrialState t) =>
+            session.SetString(TrialKey, JsonSerializer.Serialize(t));
+
+        // Бонусный опыт за прохождение испытания без ошибок
+        public static int TrialBonus(int total) => total switch
+        {
+            <= 0 => 0,
+            5 => 30,
+            10 => 80,
+            _ => total * 6
+        };
     }
 }

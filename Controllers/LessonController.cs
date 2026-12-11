@@ -79,7 +79,7 @@ namespace EgeMania.Controllers
 
             var isNote = node.NodeType == NodeTypes.Note;
             if (node.NodeType == NodeTypes.Boss ||
-                !isNote && (await LoadQuestionsAsync(node)).Count > 0)
+                (!isNote && (await LoadQuestionsAsync(node)).Count > 0))
                 return RedirectToAction(nameof(Open), new { id });
 
             var user = await CurrentUserAsync();
@@ -120,6 +120,7 @@ namespace EgeMania.Controllers
 
             var ok = GameService.IsCorrect(q, req.Answer);
             var source = req.Source is "test" or "exam" or "trial" or "mistake" ? req.Source : "test";
+            var newAchievements = new List<string>();
 
             if (source == "mistake")
             {
@@ -129,7 +130,13 @@ namespace EgeMania.Controllers
                     var open = await Db.UserMistakes
                         .Where(m => m.UserId == uid && m.QuestionId == qid && !m.IsResolved)
                         .ToListAsync();
-                    open.ForEach(m => m.IsResolved = true);
+                    if (open.Count > 0)
+                    {
+                        open.ForEach(m => m.IsResolved = true);
+                        await Db.SaveChangesAsync();
+                        var user = await CurrentUserAsync();
+                        newAchievements.AddRange(await Game.CheckMistakeAchievementsAsync(user));
+                    }
                 }
             }
             else if (!ok)
@@ -138,7 +145,7 @@ namespace EgeMania.Controllers
             }
 
             // Засчитывается только первый ответ на задание
-            if (req.NodeId is int nodeId && source is "test" or "exam")
+            if (req.NodeId is int nodeId && (source is "test" or "exam"))
             {
                 var answers = LoadAnswers(nodeId);
                 if (!answers.ContainsKey(q.Id))
@@ -148,12 +155,24 @@ namespace EgeMania.Controllers
                 }
             }
 
+            // Испытание: сервер запоминает первый ответ на каждое задание
+            if (source == "trial")
+            {
+                var t = GameService.LoadTrial(HttpContext.Session);
+                if (t != null && !t.Finished && t.Ids.Contains(q.Id) && !t.Answers.ContainsKey(q.Id))
+                {
+                    t.Answers[q.Id] = ok;
+                    GameService.SaveTrial(HttpContext.Session, t);
+                }
+            }
+
             await Db.SaveChangesAsync();
             return Json(new
             {
                 correct = ok,
                 correctAnswer = GameService.CorrectText(q),
-                explanation = q.Explanation
+                explanation = q.Explanation,
+                newAchievements
             });
         }
 
@@ -175,6 +194,11 @@ namespace EgeMania.Controllers
             var user = await CurrentUserAsync();
             var xp = await Game.CompleteNodeAsync(user, node, score, passed);
             await Game.TouchStreakAsync(user);
+
+            var newAchievements = new List<string>();
+            if (passed && node.NodeType == NodeTypes.Exam && questions.Count > 0 && score == 100)
+                newAchievements.AddRange(await Game.GrantAllAsync(user, "module_ace"));
+
             await Db.SaveChangesAsync();
             HttpContext.Session.Remove(Key(id));
 
@@ -186,6 +210,7 @@ namespace EgeMania.Controllers
                 total = questions.Count,
                 xp,
                 rank = Ranks.GetTitle(user.Xp),
+                newAchievements,
                 retryUrl = Url.Action(nameof(Open), new { id }),
                 pathUrl = Url.Action("Index", "Path", new { id = node.Level.SubjectId, level = node.Level.Number })
             });
@@ -198,19 +223,25 @@ namespace EgeMania.Controllers
             var uid = Uid;
             var nodeId = req.NodeId;
             var existing = await Db.UserBookmarks.FirstOrDefaultAsync(b => b.UserId == uid && b.NodeId == nodeId);
+            var newAchievements = new List<string>();
 
             if (existing != null)
             {
                 Db.UserBookmarks.Remove(existing);
+                await Db.SaveChangesAsync();
             }
             else
             {
                 if (await Game.GetAccessibleNodeAsync(uid, nodeId) == null) return StatusCode(403);
                 Db.UserBookmarks.Add(new UserBookmark { UserId = uid, NodeId = nodeId });
+                await Db.SaveChangesAsync();
+
+                var user = await CurrentUserAsync();
+                newAchievements.AddRange(await Game.CheckBookmarkAchievementsAsync(user));
+                await Db.SaveChangesAsync();
             }
 
-            await Db.SaveChangesAsync();
-            return Json(new { bookmarked = existing == null });
+            return Json(new { bookmarked = existing == null, newAchievements });
         }
     }
 }

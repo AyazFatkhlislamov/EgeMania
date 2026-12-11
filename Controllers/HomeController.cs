@@ -29,7 +29,7 @@ namespace EgeMania.Controllers
         }
     }
 
-    // ---------- Шапка: имя, ранг, сердца, артефакты ----------
+    // ---------- Шапка: имя, ранг, артефакты ----------
     public class StudentBarViewComponent : ViewComponent
     {
         private readonly AppDbContext _db;
@@ -95,7 +95,8 @@ namespace EgeMania.Controllers
                         Selected = us != null,
                         Locked = us == null && mine.Count >= max,
                         BossDefeated = us?.BossDefeated ?? false,
-                        Percent = us != null ? percents.GetValueOrDefault(s.Id) : 0
+                        Percent = us != null ? percents.GetValueOrDefault(s.Id) : 0,
+                        Mandatory = GameService.MandatoryCodes.Contains(s.Code)
                     };
                 }).ToList()
             };
@@ -122,16 +123,37 @@ namespace EgeMania.Controllers
             {
                 Db.UserSubjects.Add(new UserSubject { UserId = uid, SubjectId = id });
                 await Db.SaveChangesAsync();
+
+                var ach = await Game.CheckBooksAchievementAsync(user);
+                if (ach.Count > 0)
+                {
+                    await Db.SaveChangesAsync();
+                    TempData["Success"] = "Новое достижение: " + string.Join(", ", ach);
+                }
             }
             return RedirectToAction(nameof(Hall));
         }
 
+        // confirm — слово «подтвердить» из модального окна (проверяется и на сервере)
         [HttpPost]
-        public async Task<IActionResult> Unselect(int id)
+        public async Task<IActionResult> Unselect(int id, string? confirm)
         {
             var uid = Uid;
-            var us = await Db.UserSubjects.FirstOrDefaultAsync(x => x.UserId == uid && x.SubjectId == id);
+            var us = await Db.UserSubjects.Include(x => x.Subject)
+                .FirstOrDefaultAsync(x => x.UserId == uid && x.SubjectId == id);
             if (us == null) return RedirectToAction(nameof(Hall));
+
+            if (GameService.MandatoryCodes.Contains(us.Subject.Code))
+            {
+                TempData["Error"] = "Эта Первооснова входит в основное обучение Академии: от неё нельзя отказаться.";
+                return RedirectToAction(nameof(Hall));
+            }
+
+            if (!string.Equals((confirm ?? "").Trim(), "подтвердить", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Чтобы отказаться от древнего знания, введи слово «подтвердить».";
+                return RedirectToAction(nameof(Hall));
+            }
 
             if (await Db.UserProgress.AnyAsync(p => p.UserId == uid && p.Node.Level.SubjectId == id))
             {

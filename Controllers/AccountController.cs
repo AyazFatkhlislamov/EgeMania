@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using EgeMania.Data;
 using EgeMania.Models;
+using EgeMania.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -35,6 +36,16 @@ namespace EgeMania.Controllers
 
             var user = new User { UserName = name, Email = email };
             user.PasswordHash = _hasher.HashPassword(user, vm.Password);
+
+            // Основное обучение Академии: русский язык и математика добавляются сразу
+            var codes = GameService.MandatoryCodes;
+            var mandatoryIds = await _db.Subjects
+                .Where(s => codes.Contains(s.Code))
+                .Select(s => s.Id)
+                .ToListAsync();
+            foreach (var sid in mandatoryIds)
+                user.Subjects.Add(new UserSubject { SubjectId = sid });
+
             _db.Users.Add(user);
             await _db.SaveChangesAsync();
 

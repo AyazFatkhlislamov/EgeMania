@@ -122,7 +122,7 @@ namespace EgeMania.Controllers
             if (artifacts < 4)
             {
                 TempData["Error"] = "Алтарь молчит: нужно собрать 4 Артефакта Первооснов.";
-                return RedirectToAction("Profile", "Academy");
+                return RedirectToAction("Altar", "Academy");
             }
             if (user.Hearts <= 0)
             {
@@ -179,7 +179,9 @@ namespace EgeMania.Controllers
                     damage = 2;
                     s.Combo = 0;
                     comboStrike = true;
+                    s.ComboStrikes++;
                     await GrantAsync(s, user, "combo");
+                    if (s.ComboStrikes >= 2) await GrantAsync(s, user, "combo_master");
                 }
                 s.BossHp = Math.Max(0, s.BossHp - damage);
             }
