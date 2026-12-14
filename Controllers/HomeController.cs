@@ -29,20 +29,45 @@ namespace EgeMania.Controllers
             return Db.Users.FirstAsync(u => u.Id == id);
         }
 
-        // Серия дней: заход на любую страницу Академии (GET) засчитывается раз в сутки
         public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {
-            if (User.Identity?.IsAuthenticated == true && HttpMethods.IsGet(Request.Method))
+            var authed = User.Identity?.IsAuthenticated == true;
+
+            // Серия дней: заход на страницу (GET) засчитывается раз в сутки.
+            // Потерянная серия не трогается: ученик выбирает «Возобновить» или «Начать заново».
+            if (authed && HttpMethods.IsGet(Request.Method))
             {
                 var uid = User.GetUserId();
                 var user = await Db.Users.FirstOrDefaultAsync(u => u.Id == uid);
-                if (user != null && user.LastActivityDate != DateOnly.FromDateTime(DateTime.Now))
-                {
-                    await Game.TouchStreakAsync(user);
+                if (user != null && await StreakInfo.VisitAsync(Game, user))
                     await Db.SaveChangesAsync();
+            }
+
+            var executed = await next();
+
+            // Достижения по состоянию ученика: после любого успешного POST
+            if (authed && HttpMethods.IsPost(Request.Method) && executed.Exception == null)
+            {
+                try
+                {
+                    var uid = User.GetUserId();
+                    var user = await Db.Users.FirstOrDefaultAsync(u => u.Id == uid);
+                    if (user != null)
+                    {
+                        var got = await MetaAchievements.CheckAsync(Db, Game, user);
+                        if (got.Count > 0)
+                        {
+                            var text = "Новое достижение: " + string.Join(", ", got);
+                            var old = TempData.Peek("Success") as string;
+                            TempData["Success"] = string.IsNullOrEmpty(old) ? text : old + " · " + text;
+                        }
+                    }
+                }
+                catch
+                {
+                    // достижения не должны ломать основной ответ
                 }
             }
-            await next();
         }
     }
 
@@ -58,6 +83,9 @@ namespace EgeMania.Controllers
             var user = await _db.Users.AsNoTracking().FirstAsync(u => u.Id == uid);
             var artifacts = await _db.UserSubjects.CountAsync(x => x.UserId == uid && x.ArtifactObtained);
 
+            ViewData["StreakLost"] = StreakInfo.IsLost(user);
+            ViewData["LostDays"] = StreakInfo.LostDays(user);
+
             return View(new StudentBarVm
             {
                 UserName = user.UserName,
@@ -66,7 +94,7 @@ namespace EgeMania.Controllers
                 Artifacts = artifacts,
                 IsPremium = user.IsPremium,
                 AvatarCode = user.AvatarCode,
-                StreakDays = user.StreakDays
+                StreakDays = StreakInfo.Current(user)
             });
         }
     }

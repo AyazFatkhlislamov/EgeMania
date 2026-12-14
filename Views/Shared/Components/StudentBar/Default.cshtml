@@ -2,10 +2,12 @@
 @{
     var code = string.IsNullOrWhiteSpace(Model.AvatarCode) ? "hat" : Model.AvatarCode;
     var days = Model.StreakDays;
+    var lost = ViewData["StreakLost"] is true;
+    var lostDays = ViewData["LostDays"] is int ld ? ld : 0;
     var groups = days / 5;
     var rest = days % 5;
 }
-<a class="brand top-brand" asp-controller="Home" asp-action="Hall"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания — Великая Академия</a>
+<a class="brand top-brand" asp-controller="Home" asp-action="Hall"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания — Великая Академия</a>
 
 <a class="who" asp-controller="Academy" asp-action="Profile" title="Открыть профиль">
     <span class="av"><svg class="ic"><use href="@("#a-" + code)" /></svg></span>
@@ -14,7 +16,7 @@
 </a>
 
 <div class="top-r">
-    <button type="button" class="streak-btn" id="streakBtn" data-days="@days" title="Серия дней">
+    <button type="button" class="streak-btn @(lost ? "lost" : "")" id="streakBtn" data-days="@days" data-lost="@(lost ? 1 : 0)" title="@(lost ? "Серия потеряна" : "Серия дней")">
         <svg class="ic"><use href="#i-bookmark" /></svg><span>@days</span>
     </button>
     <a class="pill" asp-controller="Academy" asp-action="Artifacts">Артефакты: @Model.Artifacts / 4</a>
@@ -24,27 +26,44 @@
     <div class="sheet-box">
         <div class="sheet-in">
             <div class="sheet-scroll">
-                <div class="sheet-title">Серия дней</div>
-                <div class="sheet-num">@days</div>
-                @if (days == 0)
+                @if (lost)
                 {
-                    <p class="cap" style="color:#A9B7CC">Серия начнётся с первого занятия сегодня.</p>
+                    <div class="sheet-title">Серия потеряна</div>
+                    <div class="sheet-num">@lostDays</div>
+                    <p class="cap sheet-note">Ты пропустил день, и огонь погас. Верни серию из @lostDays дн. или начни заново.</p>
+                    <form asp-controller="Streak" asp-action="Restore" method="post">
+                        <button class="btn btn-gold sm wide" type="submit">Возобновить серию</button>
+                    </form>
+                    <form asp-controller="Streak" asp-action="Restart" method="post" style="margin-top:8px">
+                        <button class="btn btn-line sm wide" type="submit">Начать заново</button>
+                    </form>
                 }
                 else
                 {
-                    <div class="tallies">
-                        @for (var g = 0; g < groups; g++)
-                        {
-                            <span class="tg full"><i></i><i></i><i></i><i></i></span>
-                        }
-                        @if (rest > 0)
-                        {
-                            <span class="tg">@for (var k = 0; k < rest; k++)
-                                {
-                                    <i></i>
-                                }</span>
-                        }
-                    </div>
+                    <div class="sheet-title">Серия дней</div>
+                    <div class="sheet-num">@days</div>
+                    @if (days == 0)
+                    {
+                        <p class="cap sheet-note">Серия начнётся с первого занятия сегодня.</p>
+                    }
+                    else
+                    {
+                        <div class="tallies">
+                            @for (var g = 0; g < groups; g++)
+                            {
+                                <span class="tg full"><i></i><i></i><i></i><i></i></span>
+                            }
+                            @if (rest > 0)
+                            {
+                                <span class="tg">
+                                    @for (var k = 0; k < rest; k++)
+                                    {
+                                        <i></i>
+                                    }
+                                </span>
+                            }
+                        </div>
+                    }
                 }
             </div>
         </div>

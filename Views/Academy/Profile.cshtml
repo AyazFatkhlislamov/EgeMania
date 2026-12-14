@@ -1,4 +1,5 @@
-﻿@model ProfileVm
+﻿@using EgeMania.Services
+@model ProfileVm
 @{
     ViewData["Title"] = "Профиль";
     var u = Model.User;
@@ -30,7 +31,7 @@
         <div class="kv"><span class="muted">Пройдено Академии</span><b>@Model.AcademyPercent%</b></div>
         <div class="kv"><span class="muted">Хранителей повержено</span><b>@Model.BossesDefeated / 11</b></div>
         <div class="kv"><span class="muted">Пройдено шагов</span><b>@Model.CompletedNodes</b></div>
-        <div class="kv"><span class="muted">Серия дней</span><b>@u.StreakDays</b></div>
+        <div class="kv"><span class="muted">Серия дней</span><b>@(StreakInfo.IsLost(u) ? "потеряна (" + u.StreakDays + " дн.)" : u.StreakDays.ToString())</b></div>
         <div class="kv"><span class="muted">Обучение</span><b>@(u.IsPremium ? "Подписка Академии" : "Бесплатно: до 4 книг")</b></div>
         <div style="margin-top:16px">
             <a class="btn btn-violet sm" asp-action="Settings" asp-fragment="plans">@(u.IsPremium ? "Управлять подпиской" : "Подписка Академии")</a>

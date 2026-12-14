@@ -6,6 +6,7 @@
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     var landing = ctrl == "Home" && act == "Index";
     var showBack = auth && !(ctrl == "Home" && act == "Hall") && ctrl != "Battle" && (ViewData["NoBack"] as bool?) != true;
+    var navIdx = 0;
     var menu = new[]
     {
         ("Home", "Hall", "home", "Главный зал"),
@@ -24,11 +25,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf" content="@Af.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] — ЕГЭ-мания</title>
-    <script>try{if(localStorage.getItem('egemania-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
+    <script>try{var d=document.documentElement;if(localStorage.getItem('egemania-theme')==='light')d.setAttribute('data-theme','light');if(localStorage.getItem('egemania-motion')==='0')d.setAttribute('data-motion','off');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/academy.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/motion.css" asp-append-version="true" />
 </head>
 <body class="@(auth ? (focus ? "focus" : "app") : "guest")">
     <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -73,10 +75,12 @@
         <symbol id="a-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M14 3v3M12.500 4.500h3M19 9v3M17.500 10.500h3M19 3v2" /></symbol>
     </svg>
 
+    <canvas id="snow" aria-hidden="true"></canvas>
+
     @if (!auth)
     {
         <header class="top">
-            <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+            <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
             @if (landing)
             {
                 <nav class="top-nav">
@@ -90,18 +94,22 @@
     else
     {
         <aside class="side">
-            <a class="brand" asp-controller="Home" asp-action="Hall"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+            <a class="brand" asp-controller="Home" asp-action="Hall"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+            <div class="side-label">Разделы Академии</div>
             <nav>
                 @foreach (var (c, a, icon, title) in menu)
                 {
-                    <a class="@(ctrl == c && act == a ? "on" : "")" asp-controller="@c" asp-action="@a">
-                        <svg class="ic"><use href="@("#i-" + icon)" /></svg><span>@title</span>
+                    <a class="@(ctrl == c && act == a ? "on" : "")" style="--i:@(navIdx++)" asp-controller="@c" asp-action="@a">
+                        <span class="nv-ic"><svg class="ic"><use href="@("#i-" + icon)" /></svg></span><span>@title</span>
                     </a>
                 }
             </nav>
-            <form asp-controller="Account" asp-action="Logout" method="post">
-                <button class="linkbtn" type="submit">Выйти из Академии</button>
-            </form>
+            <div class="side-foot">
+                <div class="side-seal">✦ Великая Академия ✦</div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button class="linkbtn" type="submit">Выйти из Академии</button>
+                </form>
+            </div>
         </aside>
         <header class="top">
             @await Component.InvokeAsync("StudentBar")
@@ -129,6 +137,7 @@
 
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script src="~/js/academy.js" asp-append-version="true"></script>
+    <script src="~/js/motion.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

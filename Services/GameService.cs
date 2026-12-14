@@ -162,7 +162,7 @@ namespace EgeMania.Services
             foreach (var code in codes)
             {
                 var a = await GrantAsync(user, code);
-                if (a != null) result.Add($"{a.Title} (+{a.XpReward} ОП)");
+                if (a != null) result.Add($"{a.Title} (+{a.XpReward} XP)");
             }
             return result;
         }

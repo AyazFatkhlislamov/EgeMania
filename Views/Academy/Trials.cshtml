@@ -31,7 +31,7 @@ else
             <input type="hidden" name="start" value="true" />
             <h3>1. Предмет</h3>
             <div class="chips">
-                <label class="chip"><input type="radio" name="subjectId" value="" checked="@(Model.SubjectId == null)" /><span>Все мои книги</span></label>
+                <label class="chip"><input type="radio" name="subjectId" value="" checked="@(Model.SubjectId == null)" /><span>Все первоосновы</span></label>
                 @foreach (var s in Model.Subjects)
                 {
                     <label class="chip"><input type="radio" name="subjectId" value="@s.Id" checked="@(Model.SubjectId == s.Id)" /><span>@s.Name</span></label>

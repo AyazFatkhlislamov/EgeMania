@@ -2,24 +2,65 @@
 @{
     ViewData["Title"] = Model.Node.Title;
     ViewData["Focus"] = true;
+    var exam = Model.Source == "exam";
+    var back = Url.Action("Index", "Path", new { id = Model.Subject.Id, level = Model.Node.Level.Number });
 }
-<div class="paper">
-    <div class="row between">
-        <h2 style="margin:0">@Model.Node.Title</h2>
-        <a class="cap muted" asp-controller="Path" asp-action="Index" asp-route-id="@Model.Subject.Id" asp-route-level="@Model.Node.Level.Number">Вернуться к пути</a>
+@if (exam)
+{
+    <div class="exam">
+        <div class="exam-in">
+            <span class="exam-seal"><svg class="ic"><use href="#i-wand" /></svg></span>
+            <div class="exam-top">
+                <span class="eyebrow">Экзамен модуля @Model.Node.Level.Number</span>
+                <a href="@back">← К пути</a>
+            </div>
+            <h2>@Model.Node.Title</h2>
+            <div class="exam-chips">
+                <span>@Model.Subject.Name</span>
+                <span>Заданий: @Model.Questions.Count</span>
+                <span>Зачёт: @Model.PassPercent%</span>
+            </div>
+            <div class="exam-sheet">
+                @if (Model.Questions.Count == 0)
+                {
+                    <p>Задания этой Первоосновы ещё переписывают верховные маги. Экзамен можно пройти без испытания.</p>
+                    <form asp-action="Complete" asp-route-id="@Model.Node.Id" method="post">
+                        <button class="btn btn-gold wide" type="submit">Пройти этап</button>
+                    </form>
+                }
+                else
+                {
+                    <div id="quiz" data-node="@Model.Node.Id" data-source="@Model.Source" data-pass="@Model.PassPercent"></div>
+                    <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
+                }
+            </div>
+        </div>
     </div>
-    <p class="cap muted">@Model.Subject.Name · для зачёта нужно @Model.PassPercent% верных ответов</p>
+}
+else
+{
+    <div class="scroll">
+        <div class="rod"></div>
+        <div class="scroll-body">
+            <div class="row between">
+                <h2 style="margin:0">@Model.Node.Title</h2>
+                <a class="cap muted" href="@back">Вернуться к пути</a>
+            </div>
+            <p class="cap muted">@Model.Subject.Name · для зачёта нужно @Model.PassPercent% верных ответов</p>
 
-    @if (Model.Questions.Count == 0)
-    {
-        <p>Задания этой Первоосновы ещё переписывают верховные маги. Этап можно пройти без испытания.</p>
-        <form asp-action="Complete" asp-route-id="@Model.Node.Id" method="post">
-            <button class="btn btn-gold wide" type="submit">Пройти этап</button>
-        </form>
-    }
-    else
-    {
-        <div id="quiz" data-node="@Model.Node.Id" data-source="@Model.Source" data-pass="@Model.PassPercent"></div>
-        <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
-    }
-</div>
+            @if (Model.Questions.Count == 0)
+            {
+                <p>Задания этой Первоосновы ещё переписывают верховные маги. Этап можно пройти без испытания.</p>
+                <form asp-action="Complete" asp-route-id="@Model.Node.Id" method="post">
+                    <button class="btn btn-gold wide" type="submit">Пройти этап</button>
+                </form>
+            }
+            else
+            {
+                <div id="quiz" data-node="@Model.Node.Id" data-source="@Model.Source" data-pass="@Model.PassPercent"></div>
+                <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
+            }
+        </div>
+        <div class="rod"></div>
+    </div>
+}

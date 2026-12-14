@@ -23,6 +23,24 @@
     </label>
 </div>
 
+<div class="card set-sec">
+    <h3>Зимнее оформление</h3>
+    <p class="muted">Над Академией идёт снег. Его можно выключить в любой момент.</p>
+    <label class="theme-switch sw-snow">
+        <span class="muted">Без снега</span>
+        <input type="checkbox" data-snow-toggle />
+        <span class="ts-track"><span class="ts-thumb"></span></span>
+        <span class="muted">Снегопад</span>
+    </label>
+    <p class="muted" style="margin-top:20px">Плавные анимации интерфейса. Если они мешают или сайт тормозит, отключи их.</p>
+    <label class="theme-switch sw-motion">
+        <span class="muted">Без анимаций</span>
+        <input type="checkbox" data-motion-toggle />
+        <span class="ts-track"><span class="ts-thumb"></span></span>
+        <span class="muted">Анимации</span>
+    </label>
+</div>
+
 <div class="card set-sec" id="plans">
     <h3>Подписка Академии</h3>
     @if (u.IsPremium)

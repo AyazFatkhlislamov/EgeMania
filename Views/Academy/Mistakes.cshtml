@@ -1,21 +1,66 @@
 ﻿@model MistakesVm
 @{
     ViewData["Title"] = "Работа над ошибками";
+    var src = new Dictionary<string, string>
+            {
+                ["test"] = "Тест",
+                ["exam"] = "Экзамен",
+                ["trial"] = "Испытание",
+                ["boss"] = "Бой",
+                ["final"] = "Финал"
+            };
+    var bySubject = Model.Items.GroupBy(i => i.SubjectName).Select(g => (g.Key, g.Count())).ToList();
 }
-<h1>Работа над ошибками</h1>
 @if (Model.Items.Count == 0)
 {
-    <p class="muted">Нерешённых ошибок нет. Так держать!</p>
+    <div class="card mist-empty">
+        <svg class="ic"><use href="#i-check" /></svg>
+        <h2>Тетрадь чиста</h2>
+        <p class="muted">Нерешённых ошибок нет. Так держать, юный маг! Новые ошибки появятся здесь сами, а исправленные исчезнут.</p>
+        <a class="btn btn-gold" asp-controller="Home" asp-action="Hall">В Главный зал</a>
+    </div>
 }
 else
 {
-    <p class="muted">Нерешённых заданий: @Model.Items.Count. Реши задание верно, и оно исчезнет из списка.</p>
-    @if (Model.SubjectId != null)
-    {
-        <p><a class="gold cap" asp-action="Mistakes">Показать ошибки по всем предметам</a></p>
-    }
-    <div class="paper" style="max-width:760px;margin-top:20px">
-        <div id="quiz" data-source="mistake"></div>
+    <div class="mist-hero">
+        <div>
+            <span class="eyebrow">Работа над ошибками</span>
+            <h1>Тетрадь исправлений</h1>
+            <p class="muted" style="margin:0">Реши задание верно, и оно исчезнет из списка.</p>
+        </div>
+        <div class="mist-count"><b>@Model.Items.Count</b><span class="cap muted">к исправлению</span></div>
+    </div>
+
+    <div class="mist-chips">
+        @foreach (var (name, cnt) in bySubject)
+        {
+            <span>@name: <b>@cnt</b></span>
+        }
+        @if (Model.SubjectId != null)
+        {
+            <a class="gold cap" asp-action="Mistakes">Показать ошибки по всем предметам</a>
+        }
+    </div>
+
+    <div class="mist-grid">
+        <div class="notebook">
+            <div class="nb-title"><svg class="ic"><use href="#i-alert" /></svg>Исправь ошибку</div>
+            <div id="quiz" data-source="mistake"></div>
+        </div>
+        <aside class="card mist-list">
+            <h3>Список заданий</h3>
+            @foreach (var it in Model.Items)
+            {
+                <div class="mi">
+                    <div class="mi-top"><span>@it.SubjectName · №@it.Question.EgeNo</span><span class="mi-src">@(src.TryGetValue(it.Source, out var sn) ? sn : it.Source)</span></div>
+                    <p>@(it.Question.Text.Length > 90 ? it.Question.Text[..90] + "…" : it.Question.Text)</p>
+                    @if (!string.IsNullOrEmpty(it.UserAnswer))
+                    {
+                        <span class="your">Твой ответ: @it.UserAnswer</span>
+                    }
+                </div>
+            }
+        </aside>
     </div>
     <script type="application/json" id="quizData">@Json.Serialize(Model.Items.Select(i => i.Question).ToList())</script>
 }

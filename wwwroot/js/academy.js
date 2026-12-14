@@ -95,12 +95,12 @@ document.querySelectorAll('[data-back]').forEach(a => a.addEventListener('click'
         const top = (hdr ? hdr.getBoundingClientRect().bottom : 56) - 2;
         const days = +btn.dataset.days || 0;
         const rows = Math.ceil(days / 15);
-        const max = window.innerHeight - top - 16;                 // острые концы не уходят за экран
+        const max = window.innerHeight - top - 16;                  // острые концы не уходят за экран
         const h = Math.min(window.innerHeight * 0.6 + rows * 28, max);
         const r = btn.getBoundingClientRect();
-        const left = Math.max(8, Math.min(window.innerWidth - 208, r.left + r.width / 2 - 100));
+        const left = Math.max(8, Math.min(window.innerWidth - 218, r.left + r.width / 2 - 105));
         sh.style.top = top + 'px'; sh.style.left = left + 'px';
-        sh.style.setProperty('--sh', Math.max(220, h) + 'px');
+        sh.style.setProperty('--sh', Math.max(260, h) + 'px');
     }
     function setOpen(v) {
         if (v) layout();
@@ -118,14 +118,41 @@ document.querySelectorAll('[data-back]').forEach(a => a.addEventListener('click'
     const m = document.getElementById('achModal');
     if (!m) return;
     document.querySelectorAll('.medal').forEach(b => b.addEventListener('click', () => {
-        const st = b.dataset.state;
-        m.querySelector('#achTitle').textContent = b.dataset.title;
-        let txt = '';
-        if (st === 'earned') txt = `${b.dataset.desc}\nНаграда: +${b.dataset.xp} XP`;
-        else if (st === 'open') txt = `Что нужно сделать: ${b.dataset.desc}\nНаграда: +${b.dataset.xp} XP`;
+        const st = b.dataset.state, d = b.dataset;
+        m.querySelector('#achTitle').textContent = d.title;
+        let txt;
+        if (st === 'earned') txt = `${d.desc}\nНаграда: +${d.xp} XP`;
+        else if (st === 'open') txt = `Что нужно сделать: ${d.desc}\nПрогресс: ${d.prog}\nНаграда: +${d.xp} XP`;
         else txt = 'Способ получения этого достижения держится в тайне Верховными магами.';
         m.querySelector('#achText').textContent = txt;
         m.querySelector('#achState').textContent = st === 'earned' ? 'Получено' : st === 'open' ? 'Не получено' : 'Тайна Академии';
+        m.classList.add('open');
+    }));
+})();
+
+// ---------- Настройки: подтверждение тарифа ----------
+(function () {
+    const m = document.getElementById('planModal');
+    if (!m) return;
+    const fmt = n => Number(n).toLocaleString('ru-RU');
+    document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
+        const d = b.dataset;
+        const disc = +d.disc > 0 ? `, скидка ${d.disc}%, экономия ${fmt(d.savings)} ₽` : '';
+        const price = `К оплате: ${fmt(d.price)} ₽ (${fmt(d.permonth)} ₽ в месяц${disc}).`;
+        let title, text;
+        if (d.current === '1') {
+            title = 'Продлить тариф?';
+            text = `Желаешь продлить тариф «${d.title}»? ${price}`;
+        } else if (d.premium === '1') {
+            title = 'Сменить тариф?';
+            text = `Желаешь перейти на тариф «${d.title}»? ${price}`;
+        } else {
+            title = 'Оформить подписку?';
+            text = `Желаешь оформить подписку Академии на ${d.title.toLowerCase()}? ${price}`;
+        }
+        m.querySelector('#pmTitle').textContent = title;
+        m.querySelector('#pmText').textContent = text + ' Демо-режим: деньги не списываются.';
+        m.querySelector('#pmPlan').value = d.plan;
         m.classList.add('open');
     }));
 })();
@@ -172,7 +199,7 @@ document.querySelectorAll('.formula').forEach(f => {
             const r = await post('/Academy/TrialFinish');
             const again = `/Academy/Trials?count=${data.count}${data.subjectId ? '&subjectId=' + data.subjectId : ''}&start=true`;
             box.innerHTML = `<h2>${r.won ? 'Испытание пройдено' : 'Испытание не засчитано'}</h2>` +
-                `<p>Верно ${r.correct} из ${r.total} (${r.percent}%). Для победы нужно ${data.pass}%.</p>` +
+                `<p>Верно ${r.correct} из ${r.total} (${r.percent}%). Для победы нужно ${r.passPercent ?? data.pass}%.</p>` +
                 (r.flawless && r.bonusXp ? `<p class="gold"><b>Без единой ошибки: +${r.bonusXp} XP</b></p>` : '') +
                 `<div class="row"><a class="btn btn-gold" href="${again}">Новое испытание</a>` +
                 `<a class="btn btn-line" href="/Academy/Trials">Другие настройки</a>` +
@@ -180,4 +207,29 @@ document.querySelectorAll('.formula').forEach(f => {
         } catch { toast('Не удалось сохранить итог испытания', true); }
     }
     show();
+})();
+
+// ---------- DEV: кнопка «Показать ответ» (только если сайт запущен в Development) ----------
+(function () {
+    if (document.querySelector('meta[name=dev]')?.content !== '1') return;
+    ['quiz', 'trialBox', 'bq'].map(id => document.getElementById(id)).filter(Boolean).forEach(root => {
+        function inject() {
+            const tag = root.querySelector('[data-qid]');
+            if (!tag || root.querySelector('.dev-btn')) return;
+            const qid = +tag.dataset.qid, battle = root.id === 'bq';
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'dev-btn'; btn.textContent = 'DEV: показать ответ';
+            const out = document.createElement('div');
+            btn.onclick = async () => {
+                try {
+                    const r = await post(battle ? '/Battle/ShowAnswer' : '/Lesson/ShowAnswer', battle ? {} : { questionId: qid });
+                    out.className = 'dev-ans';
+                    out.innerHTML = `<b>Правильный ответ:</b> ${esc(r.correctAnswer)}` + (r.explanation ? `<br>${esc(r.explanation)}` : '');
+                } catch { toast('DEV-ответ недоступен', true); }
+            };
+            (root.querySelector('.qtext') || tag).after(btn, out);
+        }
+        new MutationObserver(inject).observe(root, { childList: true, subtree: true });
+        inject();
+    });
 })();

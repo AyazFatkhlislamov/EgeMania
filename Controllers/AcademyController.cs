@@ -26,6 +26,8 @@ namespace EgeMania.Controllers
             var all = await Db.Achievements.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
             var artifacts = mine.Count(x => x.ArtifactObtained);
 
+            ViewData["AchProgress"] = await AchievementProgress.LoadAsync(Db, user);
+
             return View(new ProfileVm
             {
                 User = user,

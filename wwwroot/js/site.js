@@ -1,5 +1,7 @@
 ﻿const csrf = document.querySelector('meta[name=csrf]')?.content || '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Только безопасные теги формул: <sup>, <sub>, <br>
+const safeHtml = s => esc(s).replace(/&lt;(\/?)(sup|sub)&gt;/g, '<$1$2>').replace(/&lt;br\s*\/?&gt;/g, '<br>');
 
 async function post(url, data) {
     const r = await fetch(url, {
@@ -22,7 +24,7 @@ document.querySelectorAll('.toast').forEach(t => setTimeout(() => t.remove(), 55
 
 // ---------- Общая отрисовка задания ----------
 function qHtml(q) {
-    let h = `<span class="tag">Задание ЕГЭ №${q.egeNo}</span><p class="qtext">${esc(q.text)}</p>`;
+    let h = `<span class="tag" data-qid="${q.id}">Задание ЕГЭ №${q.egeNo}</span><p class="qtext">${esc(q.text)}</p>`;
     if (q.type === 'choice')
         h += q.options.map((o, i) => `<label class="opt"><input type="radio" name="ans" value="${'ABCD'[i]}"><span>${esc(o)}</span></label>`).join('');
     else
@@ -121,7 +123,7 @@ if (bm) bm.onclick = async () => {
             const r = await post('/Lesson/Finish/' + node);
             box.innerHTML = `<h2>${r.passed ? 'Этап пройден!' : 'Пока не получилось'}</h2>` +
                 `<p>Верно ${r.correct} из ${r.total} (${r.score}%). ` +
-                (r.passed ? (r.xp ? `Награда: +${r.xp} ОП.` : '') : `Для зачёта нужно ${pass}%. Ошибки сохранены в разделе «Ошибки».`) + `</p>` +
+                (r.passed ? (r.xp ? `Награда: +${r.xp} XP.` : '') : `Для зачёта нужно ${pass}%. Ошибки сохранены в разделе «Ошибки».`) + `</p>` +
                 `<div class="row">${r.passed ? '' : `<a class="btn btn-line" href="${r.retryUrl}">Попробовать снова</a>`}` +
                 `<a class="btn btn-gold" href="${r.pathUrl}">Вернуться к пути</a></div>`;
         } catch { toast('Не удалось сохранить прогресс', true); }
@@ -191,7 +193,7 @@ if (bm) bm.onclick = async () => {
             toast(r.message, b.dataset.art === 'mushroom' && !r.hint);
             if (r.finished) { location.href = r.resultUrl; return; }
             if (r.question && r.question.id !== q.id) { q = r.question; showQ(); }
-            if (r.hint) hint.innerHTML = `<div class="hintbox">${esc(r.hint)}</div>`;
+            if (r.hint) hint.innerHTML = `<div class="hintbox">${safeHtml(r.hint)}</div>`;
         } catch { toast('Артефакт не сработал', true); }
         busy = false;
     });

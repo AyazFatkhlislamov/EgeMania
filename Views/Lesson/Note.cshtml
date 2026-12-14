@@ -3,14 +3,13 @@
     ViewData["Title"] = Model.Node.Title;
     ViewData["Focus"] = true;
 }
-<div class="scroll">
-    <div class="rod"></div>
-    <div class="scroll-body">
+<div class="nbook">
+    <div class="nbook-spread">
         <button id="bm" type="button" class="ribbon @(Model.Bookmarked ? "on" : "")" data-node="@Model.Node.Id" title="Добавить в закладки">
             <svg class="ic"><use href="#i-bookmark" /></svg>
         </button>
         <span class="tag">@(Model.Node.EgeTaskNumber == null ? Model.Subject.Name : "Задание ЕГЭ №" + Model.Node.EgeTaskNumber)</span>
-        <h2 style="margin-top:12px">@Model.Node.Title</h2>
+        <h2>@Model.Node.Title</h2>
         @Html.Raw(Model.Node.TheoryHtml)
         @if (!string.IsNullOrEmpty(Model.Node.FormulaText))
         {
@@ -20,9 +19,10 @@
         {
             <div class="remember"><b>Запомни</b><br />@Model.Node.RememberText</div>
         }
+    </div>
+    <div class="nbook-foot">
         <form asp-action="Complete" asp-route-id="@Model.Node.Id" method="post">
             <button class="btn btn-gold wide" type="submit">@(Model.Completed ? "Вернуться к пути" : "Конспект изучен")</button>
         </form>
     </div>
-    <div class="rod"></div>
 </div>
