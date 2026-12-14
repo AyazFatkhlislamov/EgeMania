@@ -9,7 +9,12 @@ namespace EgeMania.Controllers
 {
     public class LessonController : AcademyBaseController
     {
-        public LessonController(AppDbContext db, GameService game) : base(db, game) { }
+        private readonly IWebHostEnvironment _env;
+
+        public LessonController(AppDbContext db, GameService game, IWebHostEnvironment env) : base(db, game)
+        {
+            _env = env;
+        }
 
         private static string Key(int nodeId) => "test_" + nodeId;
 
@@ -102,7 +107,7 @@ namespace EgeMania.Controllers
                     await Db.SaveChangesAsync();
             }
 
-            if (xp > 0) TempData["Success"] = $"Этап пройден: +{xp} ОП";
+            if (xp > 0) TempData["Success"] = $"Этап пройден: +{xp} XP";
             return RedirectToAction("Index", "Path", new { id = subjectId, level = node.Level.Number });
         }
 
@@ -173,6 +178,28 @@ namespace EgeMania.Controllers
                 correctAnswer = GameService.CorrectText(q),
                 explanation = q.Explanation,
                 newAchievements
+            });
+        }
+
+        // DEV: показать правильный ответ (работает только в режиме Development, ничего не записывает)
+        [HttpPost]
+        public async Task<IActionResult> ShowAnswer([FromBody] ShowAnswerRequest req)
+        {
+            if (!_env.IsDevelopment()) return NotFound();
+
+            var uid = Uid;
+            var q = await Db.Questions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == req.QuestionId);
+            if (q == null) return NotFound();
+
+            var subjectId = q.SubjectId;
+            if (!await Db.UserSubjects.AnyAsync(us => us.UserId == uid && us.SubjectId == subjectId))
+                return StatusCode(403);
+
+            return Json(new
+            {
+                correctAnswer = GameService.CorrectText(q),
+                rawAnswer = q.CorrectAnswer,
+                explanation = q.Explanation
             });
         }
 

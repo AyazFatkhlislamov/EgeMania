@@ -2,22 +2,21 @@
 @{
     ViewData["Title"] = "Вход";
 }
-<div class="card auth">
+<a class="back-link" asp-controller="Home" asp-action="Index">← Назад</a>
+<form class="card auth" asp-action="Login" asp-route-returnUrl="@Context.Request.Query["returnUrl"].ToString()" method="post">
     <h2>Вход в Академию</h2>
-    <form asp-action="Login" method="post">
-        <div asp-validation-summary="ModelOnly" class="field-err"></div>
-        <div class="field">
-            <label asp-for="Login">Имя или почта</label>
-            <input asp-for="Login" class="inp" />
-            <span asp-validation-for="Login" class="field-err"></span>
-        </div>
-        <div class="field">
-            <label asp-for="Password">Пароль</label>
-            <input asp-for="Password" type="password" class="inp" />
-            <span asp-validation-for="Password" class="field-err"></span>
-        </div>
-        <label class="cap muted"><input asp-for="RememberMe" /> Запомнить меня</label>
-        <button class="btn btn-gold wide" type="submit">Войти</button>
-    </form>
-    <p class="cap muted" style="margin-top:16px">Ещё не в Академии? <a class="gold" asp-action="Register">Поступить</a></p>
-</div>
+    <div asp-validation-summary="ModelOnly" class="field-err"></div>
+    <div class="field">
+        <label asp-for="Login">Имя ученика или почта</label>
+        <input class="inp" asp-for="Login" autocomplete="username" />
+        <span asp-validation-for="Login" class="field-err"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Пароль</label>
+        <input class="inp" asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="field-err"></span>
+    </div>
+    <label class="chk"><input type="checkbox" asp-for="RememberMe" /> Запомнить меня</label>
+    <button class="btn btn-gold wide" type="submit">Войти</button>
+    <p class="cap muted" style="margin-top:14px">Нет аккаунта? <a class="gold" asp-action="Register">Поступить в Академию</a></p>
+</form>

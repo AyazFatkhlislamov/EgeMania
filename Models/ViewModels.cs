@@ -10,15 +10,19 @@ namespace EgeMania.Models
         [StringLength(50, MinimumLength = 3, ErrorMessage = "Имя: от 3 до 50 символов")]
         public string UserName { get; set; } = "";
 
+        // Локальная часть без двойных и крайних точек; домен — метки через точку; зона — от 2 букв.
         [Required(ErrorMessage = "Введи почту")]
-        [EmailAddress(ErrorMessage = "Некорректная почта")]
-        [StringLength(100)]
+        [RegularExpression(
+            @"^[A-Za-zА-Яа-яЁё0-9_%+\-]+(\.[A-Za-zА-Яа-яЁё0-9_%+\-]+)*@([A-Za-zА-Яа-яЁё0-9]([A-Za-zА-Яа-яЁё0-9\-]*[A-Za-zА-Яа-яЁё0-9])?\.)+[A-Za-zА-Яа-яЁё]{2,}$",
+            ErrorMessage = "Введи корректную почту (например, name@mail.ru)")]
+        [StringLength(100, ErrorMessage = "Почта: не более 100 символов")]
         public string Email { get; set; } = "";
 
         [Required(ErrorMessage = "Придумай пароль")]
         [MinLength(6, ErrorMessage = "Минимум 6 символов")]
         public string Password { get; set; } = "";
 
+        [Required(ErrorMessage = "Повтори пароль")]
         [Compare(nameof(Password), ErrorMessage = "Пароли не совпадают")]
         public string ConfirmPassword { get; set; } = "";
     }
@@ -40,9 +44,10 @@ namespace EgeMania.Models
         public string UserName { get; set; } = "";
         public string Rank { get; set; } = "";
         public int Xp { get; set; }
-        public int Hearts { get; set; }
         public int Artifacts { get; set; }
         public bool IsPremium { get; set; }
+        public string AvatarCode { get; set; } = "hat";
+        public int StreakDays { get; set; }
     }
 
     // ---------- Главный зал ----------
@@ -127,6 +132,7 @@ namespace EgeMania.Models
     public record BookmarkRequest(int NodeId);
     public record BattleAnswerRequest(string? Answer);
     public record ArtifactRequest(string? Type);
+    public record ShowAnswerRequest(int QuestionId);     // DEV-кнопка «Показать ответ»
 
     // ---------- Бой ----------
     public class BattleState
@@ -176,6 +182,8 @@ namespace EgeMania.Models
         public BattleState State { get; set; } = null!;
         public List<Question> Mistakes { get; set; } = new();
         public string RankNow { get; set; } = "";
+        public int CooldownSeconds { get; set; }     // сколько ждать до реванша (0 — можно сразу)
+        public string RetryUrl { get; set; } = "";   // куда вести кнопку «реванш»
     }
 
     // ---------- Профиль, алтарь, разделы ----------
@@ -200,6 +208,16 @@ namespace EgeMania.Models
         public bool CanStartFinal { get; set; }
         public int Bookmarks { get; set; }
         public int OpenMistakes { get; set; }
+    }
+
+    // ---------- Настройки ----------
+    public class SettingsVm
+    {
+        public User User { get; set; } = null!;
+        public string Tab { get; set; } = "general";   // general | plan | about | contacts | help
+        public SubscriptionPlan[] Plans { get; set; } = Array.Empty<SubscriptionPlan>();
+        public SubscriptionPlan? Current { get; set; } // действующий тариф или null
+        public string Version { get; set; } = "";
     }
 
     // ---------- Священный Алтарь ----------
@@ -249,6 +267,7 @@ namespace EgeMania.Models
         public int Count { get; set; } = 5;          // 5 или 10
         public int PoolSize { get; set; }            // сколько заданий доступно
         public int BonusXp { get; set; }             // бонус за прохождение без ошибок
+        public int PassPercent { get; set; } = GameRules.TrialPassPercent;
         public bool Started { get; set; }
         public List<QuestionDto> Questions { get; set; } = new();
     }

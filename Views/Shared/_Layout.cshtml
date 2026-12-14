@@ -4,6 +4,8 @@
     var focus = auth && (ViewData["Focus"] as bool?) == true;
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act = ViewContext.RouteData.Values["action"]?.ToString();
+    var landing = ctrl == "Home" && act == "Index";
+    var showBack = auth && !(ctrl == "Home" && act == "Hall") && ctrl != "Battle" && (ViewData["NoBack"] as bool?) != true;
     var menu = new[]
     {
         ("Home", "Hall", "home", "Главный зал"),
@@ -12,7 +14,7 @@
         ("Academy", "Mistakes", "alert", "Ошибки"),
         ("Academy", "Trials", "trophy", "Испытания"),
         ("Academy", "Altar", "altar", "Алтарь"),
-        ("Academy", "Profile", "user", "Профиль")
+        ("Academy", "Settings", "gear", "Настройки")
     };
 }
 <!DOCTYPE html>
@@ -22,9 +24,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf" content="@Af.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] — ЕГЭ-мания</title>
+    <script>try{if(localStorage.getItem('egemania-theme')==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/academy.css" asp-append-version="true" />
 </head>
 <body class="@(auth ? (focus ? "focus" : "app") : "guest")">
     <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
@@ -35,6 +39,7 @@
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3M12 14v4M8 20h8" /></symbol>
         <symbol id="i-altar" viewBox="0 0 24 24"><path d="M4 20h16M6 20v-4h12v4M8 16v-4h8v4M10 12V8h4v4" /></symbol>
         <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1.5.5-2-4-2-1 2h-2l-1-2-4 2 .5 2L5 8.500 3 8l-2 4 2 1v2l-2 1 2 4 2-.5L6.500 21l-.5 2 4 2 1-2h2l1 2 4-2-.5-2 1.500-1.500 2 .5 2-4-2-1z" transform="scale(.85) translate(2 0)" /></symbol>
         <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z" /></symbol>
         <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4" /></symbol>
         <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M14 3v3M12.5 4.5h3M19 9v3M17.5 10.5h3M19 3v2" /></symbol>
@@ -57,23 +62,35 @@
         <symbol id="s-informatics" viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8zM5 8h14M12 2v20" /></symbol>
         <symbol id="s-society" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M4 7h16M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z" /></symbol>
         <symbol id="s-english" viewBox="0 0 24 24"><path d="M5 5h12a2 2 0 0 1 2 2v12H7a2 2 0 0 1-2-2zM9 9h6M9 13h6" /></symbol>
+        <!-- Тематические аватарки -->
+        <symbol id="a-hat" viewBox="0 0 24 24"><path d="M2 19c3 1.5 17 1.5 20 0M6 18L11 4l5 3-3 1 5 10" /></symbol>
+        <symbol id="a-owl" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0v7a6 6 0 0 1-12 0zM9.500 10a1.500 1.500 0 1 0 .01 0M14.500 10a1.500 1.500 0 1 0 .01 0M12 12.500l-1 2h2zM6 6L5 3l3 1.500M18 6l1-3-3 1.500" /></symbol>
+        <symbol id="a-crystal" viewBox="0 0 24 24"><path d="M12 2l6 6-6 14L6 8zM6 8h12M12 2v20" /></symbol>
+        <symbol id="a-tome" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6M5 18a2 2 0 0 1 2-2h12" /></symbol>
+        <symbol id="a-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4 20h16L14 9V3M7 15h10" /></symbol>
+        <symbol id="a-rune" viewBox="0 0 24 24"><path d="M12 3l7 5v8l-7 5-7-5V8zM12 7v10M12 10l3-2M12 13l-3-2" /></symbol>
+        <symbol id="a-crown" viewBox="0 0 24 24"><path d="M3 18L2 7l5 4 5-7 5 7 5-4-1 11zM3 21h18" /></symbol>
+        <symbol id="a-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M14 3v3M12.500 4.500h3M19 9v3M17.500 10.500h3M19 3v2" /></symbol>
     </svg>
 
     @if (!auth)
     {
         <header class="top">
-            <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
-
-            <div class="top-r">
-                <a class="btn btn-line sm" asp-controller="Account" asp-action="Login">Войти</a>
-            </div>
+            <a class="brand" asp-controller="Home" asp-action="Index"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
+            @if (landing)
+            {
+                <nav class="top-nav">
+                    <a href="#about">О Академии</a>
+                    <a href="#how">Как учиться</a>
+                    <a href="#plans">Тарифы</a>
+                </nav>
+            }
         </header>
     }
     else
     {
         <aside class="side">
-            <a class="brand" asp-controller="Home" asp-action="Hall"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
-
+            <a class="brand" asp-controller="Home" asp-action="Hall"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания</a>
             <nav>
                 @foreach (var (c, a, icon, title) in menu)
                 {
@@ -103,10 +120,15 @@
     </div>
 
     <main>
+        @if (showBack)
+        {
+            <a class="back-link" data-back href="@Url.Action("Hall", "Home")">← Назад</a>
+        }
         @RenderBody()
     </main>
 
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/academy.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,6 +1,8 @@
 ﻿using EgeMania.Data;
 using EgeMania.Models;
 using EgeMania.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -40,6 +42,23 @@ namespace EgeMania.Controllers
                 Bookmarks = await Db.UserBookmarks.CountAsync(b => b.UserId == uid),
                 OpenMistakes = await Db.UserMistakes.CountAsync(m => m.UserId == uid && !m.IsResolved)
             });
+        }
+
+        // Выбор тематической аватарки
+        [HttpPost]
+        public async Task<IActionResult> SetAvatar(string? code)
+        {
+            if (!Avatars.IsValid(code))
+            {
+                TempData["Error"] = "Такого облика в Академии нет.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            var user = await CurrentUserAsync();
+            user.AvatarCode = code!;
+            await Db.SaveChangesAsync();
+            TempData["Success"] = "Новый облик выбран.";
+            return RedirectToAction(nameof(Profile));
         }
 
         // Священный Алтарь — отдельная страница
@@ -147,7 +166,8 @@ namespace EgeMania.Controllers
                 SubjectId = subjectId,
                 Count = count,
                 PoolSize = poolSize,
-                BonusXp = GameService.TrialBonus(count)
+                BonusXp = GameService.TrialBonus(count),
+                PassPercent = GameRules.TrialPassPercent
             };
 
             if (start && poolSize > 0)
@@ -174,7 +194,7 @@ namespace EgeMania.Controllers
             var total = t.Ids.Count;
             var correct = t.Answers.Count(a => a.Value && t.Ids.Contains(a.Key));
             var percent = correct * 100 / total;
-            var won = percent >= 60;
+            var won = percent >= GameRules.TrialPassPercent;
             var flawless = correct == total;
 
             var bonus = 0;
@@ -202,6 +222,7 @@ namespace EgeMania.Controllers
                 correct,
                 total,
                 percent,
+                passPercent = GameRules.TrialPassPercent,
                 won,
                 flawless,
                 bonusXp = bonus,
@@ -209,28 +230,87 @@ namespace EgeMania.Controllers
             });
         }
 
-        // Лазарет: восстановить сердца
-        [HttpPost]
-        public async Task<IActionResult> Heal()
+        // ---------- Настройки ----------
+        public async Task<IActionResult> Settings(string? tab)
         {
             var user = await CurrentUserAsync();
-            user.Hearts = 3;
-            await Db.SaveChangesAsync();
-            TempData["Success"] = "Лазарет исцелил твои раны: сердца восстановлены.";
-            return RedirectToAction(nameof(Profile));
+            var allowed = new[] { "general", "plan", "about", "contacts", "help" };
+
+            return View(new SettingsVm
+            {
+                User = user,
+                Tab = tab != null && allowed.Contains(tab) ? tab : "general",
+                Plans = SubscriptionPlans.All,
+                Current = user.IsPremium ? SubscriptionPlans.Find(user.SubscriptionPlan) ?? SubscriptionPlans.All[0] : null,
+                Version = GameRules.SiteVersion
+            });
         }
 
-        // Демо-подписка Академии (без настоящей оплаты)
+        // Оформление подписки (демо, без настоящей оплаты)
         [HttpPost]
-        public async Task<IActionResult> Subscribe()
+        public async Task<IActionResult> Subscribe(string? plan)
+        {
+            var p = SubscriptionPlans.Find(plan);
+            if (p == null)
+            {
+                TempData["Error"] = "Выбери тариф подписки.";
+                return RedirectToAction(nameof(Settings), new { tab = "plan" });
+            }
+
+            var user = await CurrentUserAsync();
+            user.IsPremium = true;
+            user.SubscriptionPlan = p.Code;
+            await Db.SaveChangesAsync();
+
+            TempData["Success"] = $"Подписка Академии оформлена на {p.Title.ToLowerInvariant()}: открыты все 11 книг.";
+            return RedirectToAction(nameof(Settings), new { tab = "plan" });
+        }
+
+        // Отмена подписки: выбранные книги остаются, но новые выбрать нельзя
+        [HttpPost]
+        public async Task<IActionResult> CancelSubscription()
         {
             var user = await CurrentUserAsync();
-            user.IsPremium = !user.IsPremium;
+            if (!user.IsPremium)
+            {
+                TempData["Error"] = "Подписка и так не оформлена.";
+                return RedirectToAction(nameof(Settings), new { tab = "plan" });
+            }
+
+            user.IsPremium = false;
+            user.SubscriptionPlan = null;
             await Db.SaveChangesAsync();
-            TempData["Success"] = user.IsPremium
-                ? "Подписка Академии оформлена: открыты все 11 книг."
-                : "Подписка Академии отключена.";
-            return RedirectToAction(nameof(Profile));
+
+            TempData["Success"] = "Подписка Академии отменена. Уже выбранные книги остаются в твоей Книге мага.";
+            return RedirectToAction(nameof(Settings), new { tab = "plan" });
+        }
+
+        // Удаление аккаунта: нужно ввести слово «удалить»
+        [HttpPost]
+        public async Task<IActionResult> DeleteAccount(string? confirm)
+        {
+            if (!string.Equals((confirm ?? "").Trim(), "удалить", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Чтобы удалить аккаунт, введи слово «удалить».";
+                return RedirectToAction(nameof(Settings));
+            }
+
+            var uid = Uid;
+            await using (var tx = await Db.Database.BeginTransactionAsync())
+            {
+                await Db.UserAchievements.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+                await Db.UserBookmarks.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+                await Db.UserMistakes.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+                await Db.UserProgress.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+                await Db.UserSubjects.Where(x => x.UserId == uid).ExecuteDeleteAsync();
+                await Db.Users.Where(x => x.Id == uid).ExecuteDeleteAsync();
+                await tx.CommitAsync();
+            }
+
+            HttpContext.Session.Clear();
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            TempData["Success"] = "Аккаунт удалён. Двери Академии всегда открыты, если захочешь вернуться.";
+            return RedirectToAction("Index", "Home");
         }
     }
 }

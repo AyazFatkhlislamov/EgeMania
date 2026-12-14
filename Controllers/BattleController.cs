@@ -10,8 +10,13 @@ namespace EgeMania.Controllers
     public class BattleController : AcademyBaseController
     {
         private const string Key = "battle";
+        private const int MaxHearts = 3;
+        private readonly IWebHostEnvironment _env;
 
-        public BattleController(AppDbContext db, GameService game) : base(db, game) { }
+        public BattleController(AppDbContext db, GameService game, IWebHostEnvironment env) : base(db, game)
+        {
+            _env = env;
+        }
 
         private BattleState? Load()
         {
@@ -31,6 +36,16 @@ namespace EgeMania.Controllers
                 2 => "Неплохо, ученик. Но это была лишь разминка!",
                 _ => "Довольно! Познай истинную мощь Первоосновы!"
             };
+        }
+
+        // Сколько осталось ждать до реванша
+        private static TimeSpan CooldownLeft(DateTime? until) =>
+            until is DateTime u && u > DateTime.Now ? u - DateTime.Now : TimeSpan.Zero;
+
+        private static string CooldownMessage(TimeSpan left)
+        {
+            var sec = (int)Math.Ceiling(left.TotalSeconds);
+            return $"Колдун залечивает раны. Отдохни и повтори конспекты: до реванша осталось {sec / 60}:{sec % 60:00}.";
         }
 
         // Выбор следующего задания: по фазе, без повторов; sameAs — для плаща-невидимки
@@ -86,12 +101,15 @@ namespace EgeMania.Controllers
                 TempData["Error"] = "Колдун этой Первоосновы ещё не готов к бою: задания не добавлены.";
                 return RedirectToAction("Index", "Path", new { id });
             }
-            if (user.Hearts <= 0)
+
+            var left = CooldownLeft(us.BossCooldownUntil);
+            if (left > TimeSpan.Zero)
             {
-                TempData["Error"] = "У тебя не осталось сердец. Загляни в Лазарет.";
-                return RedirectToAction("Profile", "Academy");
+                TempData["Error"] = CooldownMessage(left);
+                return RedirectToAction("Index", "Path", new { id });
             }
 
+            us.BossCooldownUntil = null;
             us.BossAttempts++;
             var s = new BattleState
             {
@@ -102,8 +120,8 @@ namespace EgeMania.Controllers
                 ArtifactName = us.Subject.ArtifactName,
                 BossMaxHp = 9,
                 BossHp = 9,
-                Hearts = user.Hearts,
-                StartHearts = user.Hearts,
+                Hearts = MaxHearts,
+                StartHearts = MaxHearts,
                 RankBefore = Ranks.GetTitle(user.Xp)
             };
             s.CurrentQuestionId = await PickAsync(s);
@@ -124,11 +142,14 @@ namespace EgeMania.Controllers
                 TempData["Error"] = "Алтарь молчит: нужно собрать 4 Артефакта Первооснов.";
                 return RedirectToAction("Altar", "Academy");
             }
-            if (user.Hearts <= 0)
+
+            var left = CooldownLeft(user.FinalBossCooldownUntil);
+            if (left > TimeSpan.Zero)
             {
-                TempData["Error"] = "У тебя не осталось сердец. Загляни в Лазарет.";
-                return RedirectToAction("Profile", "Academy");
+                TempData["Error"] = CooldownMessage(left).Replace("Колдун залечивает раны", "Великий Искуситель восстанавливает силы");
+                return RedirectToAction("Altar", "Academy");
             }
+            user.FinalBossCooldownUntil = null;
 
             var s = new BattleState
             {
@@ -137,11 +158,13 @@ namespace EgeMania.Controllers
                 BossTitle = "Дух, породивший тьму",
                 BossMaxHp = 12,
                 BossHp = 12,
-                Hearts = user.Hearts,
-                StartHearts = user.Hearts,
+                Hearts = MaxHearts,
+                StartHearts = MaxHearts,
                 RankBefore = Ranks.GetTitle(user.Xp)
             };
             s.CurrentQuestionId = await PickAsync(s);
+
+            await Db.SaveChangesAsync();
             Save(s);
             return RedirectToAction(nameof(Index));
         }
@@ -190,7 +213,6 @@ namespace EgeMania.Controllers
                 s.Wrong++;
                 s.Combo = 0;
                 s.Hearts = Math.Max(0, s.Hearts - 1);
-                user.Hearts = s.Hearts;
                 s.MistakeIds.Add(q.Id);
                 await Game.AddMistakeAsync(user.Id, q.Id, req.Answer, s.IsFinal ? "final" : "boss");
             }
@@ -203,6 +225,25 @@ namespace EgeMania.Controllers
                 ["explanation"] = q.Explanation
             };
             return await RespondAsync(s, user, r, advance: true);
+        }
+
+        // DEV: показать правильный ответ текущего задания (только в Development, ничего не меняет)
+        [HttpPost]
+        public async Task<IActionResult> ShowAnswer()
+        {
+            if (!_env.IsDevelopment()) return NotFound();
+
+            var s = Load();
+            if (s == null || s.Finished) return BadRequest();
+
+            var qid = s.CurrentQuestionId;
+            var q = await Db.Questions.AsNoTracking().FirstAsync(x => x.Id == qid);
+            return Json(new
+            {
+                correctAnswer = GameService.CorrectText(q),
+                rawAnswer = q.CorrectAnswer,
+                explanation = q.Explanation
+            });
         }
 
         [HttpPost]
@@ -241,6 +282,7 @@ namespace EgeMania.Controllers
                     var subjectId = q.SubjectId;
                     var note = await Db.PathNodes.AsNoTracking().FirstOrDefaultAsync(n =>
                         n.NodeType == NodeTypes.Note && n.EgeTaskNumber == egeNo && n.Level.SubjectId == subjectId);
+                    // FormulaText теперь HTML (<sup>, <sub>, <br>): клиент безопасно отображает только эти теги
                     var parts = new[] { note?.Title == null ? null : note.Title + ".", note?.FormulaText, note?.RememberText, q.Hint };
                     r["hint"] = string.Join(" ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
                     r["message"] = "Древняя книга знаний раскрылась на нужной странице.";
@@ -257,7 +299,6 @@ namespace EgeMania.Controllers
                     else
                     {
                         s.Hearts = Math.Max(0, s.Hearts - 1);
-                        user.Hearts = s.Hearts;
                         r["message"] = "Гриб оказался ядовитым: ты теряешь сердце.";
                     }
                     break;
@@ -273,7 +314,7 @@ namespace EgeMania.Controllers
         private async Task<IActionResult> RespondAsync(BattleState s, User user, Dictionary<string, object?> r, bool advance)
         {
             if (s.BossHp <= 0) await WinAsync(s, user);
-            else if (s.Hearts <= 0) { s.Finished = true; s.Won = false; }
+            else if (s.Hearts <= 0) await LoseAsync(s, user);
             else if (advance) s.CurrentQuestionId = await PickAsync(s);
 
             await Db.SaveChangesAsync();
@@ -306,6 +347,25 @@ namespace EgeMania.Controllers
             s.XpGained += a.XpReward;
         }
 
+        // Поражение: бой окончен, до реванша нужно подождать
+        private async Task LoseAsync(BattleState s, User user)
+        {
+            s.Finished = true;
+            s.Won = false;
+
+            var until = DateTime.Now.AddMinutes(GameRules.BossCooldownMinutes);
+            if (s.IsFinal)
+            {
+                user.FinalBossCooldownUntil = until;
+                return;
+            }
+
+            var uid = user.Id;
+            var subjectId = s.SubjectId;
+            var us = await Db.UserSubjects.FirstOrDefaultAsync(x => x.UserId == uid && x.SubjectId == subjectId);
+            if (us != null) us.BossCooldownUntil = until;
+        }
+
         private async Task WinAsync(BattleState s, User user)
         {
             s.Finished = true;
@@ -320,6 +380,7 @@ namespace EgeMania.Controllers
                     user.Xp += 500;
                     s.XpGained += 500;
                 }
+                user.FinalBossCooldownUntil = null;
                 await GrantAsync(s, user, "chosen");
                 return;
             }
@@ -327,6 +388,7 @@ namespace EgeMania.Controllers
             var subjectId = s.SubjectId;
             var us = await Db.UserSubjects.Include(x => x.Subject)
                 .FirstAsync(x => x.UserId == uid && x.SubjectId == subjectId);
+            us.BossCooldownUntil = null;
             if (!us.BossDefeated)
             {
                 us.BossDefeated = true;
@@ -356,10 +418,26 @@ namespace EgeMania.Controllers
             if (!s.Finished) return RedirectToAction(nameof(Index));
 
             var user = await CurrentUserAsync();
-            if (!s.Won && user.Hearts < 3)
+            var uid = user.Id;
+
+            // После поражения: сколько секунд осталось до реванша
+            var cooldown = 0;
+            if (!s.Won)
             {
-                user.Hearts = 3;   // профессор исцеляет ученика перед реваншем
-                await Db.SaveChangesAsync();
+                DateTime? until;
+                if (s.IsFinal)
+                {
+                    until = user.FinalBossCooldownUntil;
+                }
+                else
+                {
+                    var sid = s.SubjectId;
+                    until = await Db.UserSubjects.AsNoTracking()
+                        .Where(x => x.UserId == uid && x.SubjectId == sid)
+                        .Select(x => x.BossCooldownUntil)
+                        .FirstOrDefaultAsync();
+                }
+                cooldown = (int)Math.Ceiling(CooldownLeft(until).TotalSeconds);
             }
 
             var mistakes = new List<Question>();
@@ -369,7 +447,16 @@ namespace EgeMania.Controllers
                 if (q != null) mistakes.Add(q);
             }
 
-            var vm = new BattleResultVm { State = s, Mistakes = mistakes, RankNow = Ranks.GetTitle(user.Xp) };
+            var vm = new BattleResultVm
+            {
+                State = s,
+                Mistakes = mistakes,
+                RankNow = Ranks.GetTitle(user.Xp),
+                CooldownSeconds = cooldown,
+                RetryUrl = (s.IsFinal
+                    ? Url.Action(nameof(StartFinal))
+                    : Url.Action(nameof(Start), new { id = s.SubjectId })) ?? "/"
+            };
             return View(s.Won ? "Victory" : "Defeat", vm);
         }
     }

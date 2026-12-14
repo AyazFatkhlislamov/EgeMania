@@ -1,0 +1,56 @@
+﻿@model AltarVm
+@{
+    ViewData["Title"] = "Священный Алтарь";
+}
+<section class="altar">
+    <span class="eyebrow">Священный Алтарь</span>
+    <h1 class="altar-h">Священный Алтарь Одиннадцати Первооснов</h1>
+    <blockquote class="altar-q">«Четыре Первоосновы познаны, четыре испытания пройдены. Но лишь объединив мудрость, можно противостоять тому, кто породил тьму».</blockquote>
+
+    <div class="altar-slots">
+        @foreach (var s in Model.Slots)
+        {
+            if (s.Filled)
+            {
+                <div class="a-slot on" style="--mc:@s.Color">
+                    <svg class="ic"><use href="@("#s-" + s.SubjectCode)" /></svg>
+                    <b>@s.ArtifactName</b>
+                    <span class="cap">@s.SubjectName</span>
+                    <span class="cap muted">Побеждён: @s.WizardName</span>
+                </div>
+            }
+            else
+            {
+                <div class="a-slot">
+                    <svg class="ic"><use href="#i-lock" /></svg>
+                    <span class="cap muted">Артефакт Первоосновы<br />ещё не найден</span>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="portal">
+        <div class="cap muted">Портал к Великому Искусителю</div>
+        <div class="portal-pips">
+            @for (var i = 0; i < 4; i++)
+            {
+                <i class="@(i < Model.Obtained ? "on" : "")"></i>
+            }
+        </div>
+        <b style="font-size:22px">@Model.Obtained / 4</b>
+    </div>
+
+    @if (Model.FinalDefeated)
+    {
+        <p class="gold"><b>Великий Искуситель повержен. Свет вернулся в Академию.</b></p>
+    }
+    @if (Model.CanStartFinal)
+    {
+        <a class="btn btn-violet" asp-controller="Battle" asp-action="StartFinal">Вступить в битву с Великим Искусителем</a>
+    }
+    else
+    {
+        <span class="btn btn-violet off">Вступить в битву с Великим Искусителем</span>
+        <p class="cap muted" style="margin-top:12px">Победи четырёх Тёмных Колдунов, чтобы открыть портал.</p>
+    }
+</section>

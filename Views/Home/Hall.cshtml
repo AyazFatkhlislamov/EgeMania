@@ -20,6 +20,10 @@
             }
             <svg class="ic bk-sym"><use href="@("#s-" + s.Code)" /></svg>
             <b>@s.Name</b>
+            @if (b.Mandatory)
+            {
+                <span class="bk-req">Обязательная основа</span>
+            }
             <span class="magic cap">@s.MagicName</span>
             <div class="bar"><i style="width:@(b.Percent)%"></i></div>
 
@@ -28,16 +32,17 @@
                 <a class="btn sm js-open @(b.BossDefeated ? "btn-ok" : "btn-gold")" asp-controller="Path" asp-action="Index" asp-route-id="@s.Id">
                     @(b.BossDefeated ? "Готово" : b.Percent > 0 ? "Продолжить" : "Открыть")
                 </a>
-                @if (b.Percent == 0)
+                @if (b.Percent == 0 && !b.Mandatory)
                 {
                     <form asp-action="Unselect" asp-route-id="@s.Id" method="post">
-                        <button class="linkbtn" type="submit">Отказаться</button>
+                        <input type="hidden" name="confirm" value="" />
+                        <button class="linkbtn js-unselect" type="submit">Отказаться</button>
                     </form>
                 }
             }
             else if (b.Locked)
             {
-                <a class="btn btn-line sm" asp-controller="Academy" asp-action="Profile">Подписка</a>
+                <a class="btn btn-line sm" asp-controller="Academy" asp-action="Settings" asp-fragment="plans">Подписка</a>
             }
             else
             {
@@ -47,4 +52,16 @@
             }
         </div>
     }
+</div>
+
+<div class="modal" id="confirmModal">
+    <div class="modal-card">
+        <h3>Отказ от книги</h3>
+        <p>Ты уверен, что хочешь отказаться от изучения этого древнего знания? Чтобы продолжить, введи слово «подтвердить»:</p>
+        <input class="inp" id="confirmInput" autocomplete="off" placeholder="подтвердить" />
+        <div class="row" style="margin-top:16px;justify-content:flex-end">
+            <button type="button" class="btn btn-line" data-close>Отмена</button>
+            <button type="button" class="btn btn-danger" id="confirmGo" disabled>Отказаться</button>
+        </div>
+    </div>
 </div>

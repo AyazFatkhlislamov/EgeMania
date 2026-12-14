@@ -3,6 +3,7 @@ using EgeMania.Models;
 using EgeMania.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 
 namespace EgeMania.Controllers
@@ -27,9 +28,25 @@ namespace EgeMania.Controllers
             var id = Uid;
             return Db.Users.FirstAsync(u => u.Id == id);
         }
+
+        // Серия дней: заход на любую страницу Академии (GET) засчитывается раз в сутки
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+        {
+            if (User.Identity?.IsAuthenticated == true && HttpMethods.IsGet(Request.Method))
+            {
+                var uid = User.GetUserId();
+                var user = await Db.Users.FirstOrDefaultAsync(u => u.Id == uid);
+                if (user != null && user.LastActivityDate != DateOnly.FromDateTime(DateTime.Now))
+                {
+                    await Game.TouchStreakAsync(user);
+                    await Db.SaveChangesAsync();
+                }
+            }
+            await next();
+        }
     }
 
-    // ---------- Шапка: имя, ранг, артефакты ----------
+    // ---------- Шапка: имя, ранг, аватар, серия дней, артефакты ----------
     public class StudentBarViewComponent : ViewComponent
     {
         private readonly AppDbContext _db;
@@ -46,9 +63,10 @@ namespace EgeMania.Controllers
                 UserName = user.UserName,
                 Rank = Ranks.GetTitle(user.Xp),
                 Xp = user.Xp,
-                Hearts = user.Hearts,
                 Artifacts = artifacts,
-                IsPremium = user.IsPremium
+                IsPremium = user.IsPremium,
+                AvatarCode = user.AvatarCode,
+                StreakDays = user.StreakDays
             });
         }
     }
@@ -72,9 +90,6 @@ namespace EgeMania.Controllers
         public async Task<IActionResult> Hall()
         {
             var user = await CurrentUserAsync();
-            await Game.TouchStreakAsync(user);
-            await Db.SaveChangesAsync();
-
             var uid = user.Id;
             var subjects = await Db.Subjects.AsNoTracking().OrderBy(s => s.SortOrder).ToListAsync();
             var mine = await Db.UserSubjects.AsNoTracking().Where(x => x.UserId == uid).ToListAsync();

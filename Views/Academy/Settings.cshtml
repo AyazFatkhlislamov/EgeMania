@@ -1,0 +1,64 @@
+﻿@using Microsoft.EntityFrameworkCore
+@inject EgeMania.Data.AppDbContext Db
+@{
+    ViewData["Title"] = "Настройки";
+    var uid = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+    var u = Db.Users.AsNoTracking().First(x => x.Id == uid);
+    var plans = new[]
+    {
+        ("1m", "1 месяц", "490 ₽", "490 ₽ / мес", ""),
+        ("3m", "3 месяца", "1 250 ₽", "417 ₽ / мес", "−15%"),
+        ("1y", "1 год", "4 116 ₽", "343 ₽ / мес", "−30%")
+    };
+}
+<h1>Настройки</h1>
+
+<div class="card set-sec">
+    <h3>Тема оформления</h3>
+    <label class="theme-switch">
+        <span class="muted">Тёмная</span>
+        <input type="checkbox" data-theme-toggle />
+        <span class="ts-track"><span class="ts-thumb"></span></span>
+        <span class="muted">Светлая</span>
+    </label>
+</div>
+
+<div class="card set-sec" id="plans">
+    <h3>Подписка Академии</h3>
+    @if (u.IsPremium)
+    {
+        <p>Подписка активна@(string.IsNullOrEmpty(u.SubscriptionPlan) ? "" : " · тариф: " + u.SubscriptionPlan). Открыты все 11 книг.</p>
+        <form asp-action="CancelSubscription" method="post">
+            <button class="btn btn-line sm" type="submit">Отключить подписку</button>
+        </form>
+    }
+    else
+    {
+        <p class="muted">Бесплатно доступны 4 книги. Подписка открывает все 11. Демо-режим: оплата не списывается.</p>
+    }
+    <div class="plans3">
+        @foreach (var (pc, title, total, perMonth, discount) in plans)
+        {
+            <div class="plan-c @(u.IsPremium && u.SubscriptionPlan == pc ? "cur" : "")">
+                <b>@title</b>
+                <span class="price" style="font-size:22px">@total</span>
+                <span class="cap muted">@perMonth @(discount)</span>
+                <form asp-action="Subscribe" method="post" style="margin-top:auto">
+                    <input type="hidden" name="plan" value="@pc" />
+                    <button class="btn btn-violet sm" type="submit" style="width:100%">@(u.IsPremium && u.SubscriptionPlan == pc ? "Текущий тариф" : "Выбрать")</button>
+                </form>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card set-sec">
+    <h3>Удаление аккаунта</h3>
+    <p class="muted">Все данные и прогресс будут удалены безвозвратно. Чтобы продолжить, введи слово «удалить».</p>
+    <form asp-action="DeleteAccount" method="post" data-word-scope>
+        <input class="inp" name="confirm" autocomplete="off" placeholder="удалить" data-word-input data-word="удалить" style="max-width:260px" />
+        <button class="btn btn-danger" type="submit" data-word-btn disabled style="margin-top:12px">Удалить аккаунт</button>
+    </form>
+</div>
+
+<p class="cap muted">ЕГЭ-мания · версия @GameRules.SiteVersion</p>

@@ -1,17 +1,90 @@
 ﻿@{
     ViewData["Title"] = "Добро пожаловать";
+    var codes = new[] { "math", "physics", "chemistry", "biology", "history", "geography", "literature", "russian", "informatics", "society", "english" };
 }
 <section class="hero">
     <p class="gold" style="margin:0 auto 12px">Добро пожаловать в магическую академию!</p>
     <h1>Готовься к ЕГЭ на 90+ в формате магической академии</h1>
-    <p>Выбери до 4 предметов бесплатно, проходи уровни как в Duolingo и побеждай хранителей знаний</p>
+    <p>Выбери до 4 предметов бесплатно, проходи путь Академии шаг за шагом и побеждай хранителей знаний.</p>
     <div class="row">
         <a class="btn btn-gold" asp-controller="Account" asp-action="Register">Выбрать предметы</a>
         <a class="btn btn-line" asp-controller="Account" asp-action="Login">У меня уже есть аккаунт</a>
     </div>
 </section>
+
 <section class="steps3">
-    <div class="card"><div class="num">1.</div><svg class="ic"><use href="#i-book" /></svg><h3>Выбери 4 книги</h3></div>
-    <div class="card"><div class="num">2.</div><svg class="ic"><use href="#i-scroll" /></svg><h3>Пройди путь</h3></div>
-    <div class="card"><div class="num">3.</div><svg class="ic"><use href="#i-trophy" /></svg><h3>Победи колдуна</h3></div>
+    <div class="card">
+        <div class="num">1.</div><svg class="ic"><use href="#i-book" /></svg><h3>Выбери 4 книги</h3>
+        <p>В зале Академии стоят одиннадцать древних книг — Первооснов мира знаний. Четыре из них ты берёшь с собой в путь. Русский язык и Математика уже вплетены в твоё базовое обучение: без них не пройти ни одно испытание. Остальные две книги выбираешь ты сам — по сердцу и по будущему экзамену.</p>
+    </div>
+    <div class="card">
+        <div class="num">2.</div><svg class="ic"><use href="#i-scroll" /></svg><h3>Пройди путь</h3>
+        <p>Каждая книга ведёт по тернистому пути из четырёх модулей. Сначала — свитки-конспекты, затем тесты, а в конце каждого модуля — экзамен. Любая ошибка не забывается: Академия бережно хранит её и возвращает тебе в разделе работы над ошибками, пока ты не победишь её навсегда.</p>
+    </div>
+    <div class="card">
+        <div class="num">3.</div><svg class="ic"><use href="#i-trophy" /></svg><h3>Победи Великого Искусителя</h3>
+        <p>Каждую Первооснову стережёт Тёмный Колдун. Одолей четверых — и каждый оставит тебе артефакт. Собери четыре артефакта и отнеси их на Священный Алтарь: там откроется портал к Великому Искусителю, источнику всей тьмы.</p>
+    </div>
 </section>
+
+<section class="lp-sec lore" id="about">
+    <div>
+        <span class="eyebrow">О Великой Академии</span>
+        <h2>Одиннадцать Первооснов и тень, что их ищет</h2>
+        <p>Когда-то мир держался на одиннадцати Первоосновах — великих источниках знания: числе, свете, веществе, жизни, времени, земле, слове, языке, логике, обществе и речи. Магическая Академия хранит их в одиннадцати древних книгах.</p>
+        <p>Но Великий Искуситель, рождённый из забвения, шепчет ученикам, что знания не нужны. Он отдал каждую Первооснову под охрану Тёмного Колдуна. Лишь тот, кто пройдёт путь до конца, соберёт артефакты и сможет противостоять тьме.</p>
+    </div>
+    <div class="sigils">
+        @foreach (var c in codes)
+        {
+            <span><svg class="ic" style="width:30px;height:30px"><use href="@("#s-" + c)" /></svg></span>
+        }
+    </div>
+</section>
+
+<section class="lp-sec" id="how">
+    <div class="lp-h">
+        <span class="eyebrow">Как устроено обучение</span>
+        <h2>Магия, в которой есть система</h2>
+        <p>Всё построено так, чтобы ты видел прогресс и не терял знания.</p>
+    </div>
+    <div class="feat">
+        <div class="card"><svg class="ic"><use href="#i-scroll" /></svg><h3>Свитки теории</h3><p>Краткие конспекты по заданиям ЕГЭ: суть, формулы и то, что обязательно нужно запомнить. Любой свиток можно сохранить в закладки.</p></div>
+        <div class="card"><svg class="ic"><use href="#i-alert" /></svg><h3>Работа над ошибками</h3><p>Неверные ответы попадают в отдельный список. Реши задание верно — и оно исчезнет из него.</p></div>
+        <div class="card"><svg class="ic"><use href="#i-trophy" /></svg><h3>Зал испытаний</h3><p>Свободная тренировка: выбери предмет, число заданий и проверь себя. За безошибочный результат — бонусный опыт.</p></div>
+        <div class="card"><svg class="ic"><use href="#i-wand" /></svg><h3>Артефакты помощи</h3><p>В бою с колдуном тебе помогут плащ, волшебная палочка, книга-подсказка и гриб. Используй их с умом.</p></div>
+    </div>
+</section>
+
+<section class="lp-sec" id="plans">
+    <div class="lp-h">
+        <span class="eyebrow">Тарифы Академии</span>
+        <h2>Выбери свой путь</h2>
+    </div>
+    <div class="plans">
+        <div class="card plan">
+            <h3>Бесплатно</h3>
+            <div class="price">0 ₽</div>
+            <ul>
+                <li>4 книги на выбор (Русский язык и Математика — в основе)</li>
+                <li>Все свитки, тесты и экзамены выбранных книг</li>
+                <li>Бои с колдунами и Священный Алтарь</li>
+            </ul>
+            <a class="btn btn-line" asp-controller="Account" asp-action="Register">Начать бесплатно</a>
+        </div>
+        <div class="card plan pro">
+            <h3>Подписка Академии</h3>
+            <div class="price">от 343 ₽ <small class="muted" style="font-size:14px;font-weight:400">/ мес</small></div>
+            <ul>
+                <li>Все 11 книг Первооснов</li>
+                <li>Больше путей к артефактам и достижениям</li>
+                <li>Тарифы на 1 месяц, 3 месяца или год</li>
+                <li class="muted">Демо-режим: оплата не списывается</li>
+            </ul>
+            <a class="btn btn-violet" asp-controller="Account" asp-action="Register">Поступить в академию</a>
+        </div>
+    </div>
+</section>
+
+<p class="cta-end">Твой путь мага начинается сегодня. Выбери книги, открой первый свиток и сделай первый шаг к 90+ на ЕГЭ.</p>
+<footer class="foot">© ЕГЭ-мания · Великая Академия</footer>

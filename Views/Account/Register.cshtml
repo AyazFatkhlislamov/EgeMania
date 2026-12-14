@@ -1,32 +1,31 @@
 ﻿@model RegisterVm
 @{
-    ViewData["Title"] = "Поступление в Академию";
+    ViewData["Title"] = "Регистрация";
 }
-<div class="card auth">
+<a class="back-link" asp-controller="Home" asp-action="Index">← Назад</a>
+<form class="card auth" asp-action="Register" method="post">
     <h2>Поступление в Академию</h2>
-    <p class="muted">Каждый путь мага начинается с имени.</p>
-    <form asp-action="Register" method="post">
-        <div class="field">
-            <label asp-for="UserName">Имя ученика</label>
-            <input asp-for="UserName" class="inp" />
-            <span asp-validation-for="UserName" class="field-err"></span>
-        </div>
-        <div class="field">
-            <label asp-for="Email">Почта</label>
-            <input asp-for="Email" class="inp" />
-            <span asp-validation-for="Email" class="field-err"></span>
-        </div>
-        <div class="field">
-            <label asp-for="Password">Пароль</label>
-            <input asp-for="Password" type="password" class="inp" />
-            <span asp-validation-for="Password" class="field-err"></span>
-        </div>
-        <div class="field">
-            <label asp-for="ConfirmPassword">Повтори пароль</label>
-            <input asp-for="ConfirmPassword" type="password" class="inp" />
-            <span asp-validation-for="ConfirmPassword" class="field-err"></span>
-        </div>
-        <button class="btn btn-gold wide" type="submit">Поступить</button>
-    </form>
-    <p class="cap muted" style="margin-top:16px">Уже учишься? <a class="gold" asp-action="Login">Войти</a></p>
-</div>
+    <div asp-validation-summary="ModelOnly" class="field-err"></div>
+    <div class="field">
+        <label asp-for="UserName">Имя ученика</label>
+        <input class="inp" asp-for="UserName" autocomplete="username" />
+        <span asp-validation-for="UserName" class="field-err"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Email">Почта</label>
+        <input class="inp" asp-for="Email" autocomplete="email" placeholder="name@@mail.ru" />
+        <span asp-validation-for="Email" class="field-err"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password">Пароль</label>
+        <input class="inp" asp-for="Password" autocomplete="new-password" />
+        <span asp-validation-for="Password" class="field-err"></span>
+    </div>
+    <div class="field">
+        <label asp-for="ConfirmPassword">Повтори пароль</label>
+        <input class="inp" asp-for="ConfirmPassword" autocomplete="new-password" />
+        <span asp-validation-for="ConfirmPassword" class="field-err"></span>
+    </div>
+    <button class="btn btn-gold wide" type="submit">Поступить в Академию</button>
+    <p class="cap muted" style="margin-top:14px">Уже есть аккаунт? <a class="gold" asp-action="Login">Войти</a></p>
+</form>

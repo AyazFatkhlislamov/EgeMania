@@ -1,19 +1,52 @@
 ﻿@model StudentBarVm
+@{
+    var code = string.IsNullOrWhiteSpace(Model.AvatarCode) ? "hat" : Model.AvatarCode;
+    var days = Model.StreakDays;
+    var groups = days / 5;
+    var rest = days % 5;
+}
 <a class="brand top-brand" asp-controller="Home" asp-action="Hall"><img src="~/img/logo.png" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания — Великая Академия</a>
 
-<div class="who">
-    <span class="ava">@(Model.UserName.Substring(0, 1).ToUpper())</span>
+<a class="who" asp-controller="Academy" asp-action="Profile" title="Открыть профиль">
+    <span class="av"><svg class="ic"><use href="@("#a-" + code)" /></svg></span>
     <b>@Model.UserName</b>
     <span class="badge">@Model.Rank</span>
-</div>
+</a>
+
 <div class="top-r">
-    <span class="hearts">
-        @for (var i = 0; i < 3; i++)
-        {
-            <svg class="ic heart @(i < Model.Hearts ? "" : "off")"><use href="#i-heart" /></svg>
-        }
-    </span>
+    <button type="button" class="streak-btn" id="streakBtn" data-days="@days" title="Серия дней">
+        <svg class="ic"><use href="#i-bookmark" /></svg><span>@days</span>
+    </button>
     <a class="pill" asp-controller="Academy" asp-action="Artifacts">Артефакты: @Model.Artifacts / 4</a>
-    <a class="icon-btn" asp-controller="Home" asp-action="Hall" title="Главный зал"><svg class="ic"><use href="#i-home" /></svg></a>
-    <a class="icon-btn" asp-controller="Academy" asp-action="Profile" title="Профиль"><svg class="ic"><use href="#i-user" /></svg></a>
+</div>
+
+<div class="sheet" id="streakSheet" aria-hidden="true">
+    <div class="sheet-box">
+        <div class="sheet-in">
+            <div class="sheet-scroll">
+                <div class="sheet-title">Серия дней</div>
+                <div class="sheet-num">@days</div>
+                @if (days == 0)
+                {
+                    <p class="cap" style="color:#A9B7CC">Серия начнётся с первого занятия сегодня.</p>
+                }
+                else
+                {
+                    <div class="tallies">
+                        @for (var g = 0; g < groups; g++)
+                        {
+                            <span class="tg full"><i></i><i></i><i></i><i></i></span>
+                        }
+                        @if (rest > 0)
+                        {
+                            <span class="tg">@for (var k = 0; k < rest; k++)
+                                {
+                                    <i></i>
+                                }</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
 </div>

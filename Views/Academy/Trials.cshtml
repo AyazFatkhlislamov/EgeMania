@@ -1,26 +1,48 @@
 ﻿@model TrialsVm
 @{
     ViewData["Title"] = "Зал испытаний";
+    var pass = GameRules.TrialPassPercent;
+    var asked = Context.Request.Query.ContainsKey("start");
 }
 <h1>Зал испытаний</h1>
-<p class="muted">Пять случайных заданий ЕГЭ по выбранным предметам. На основной путь не влияет.</p>
 
-<div class="chips">
-    <a class="@(Model.SubjectId == null ? "on" : "")" asp-action="Trials">Все предметы</a>
-    @foreach (var s in Model.Subjects)
-    {
-        <a class="@(Model.SubjectId == s.Id ? "on" : "")" asp-action="Trials" asp-route-subjectId="@s.Id">@s.Name</a>
-    }
-</div>
-
-@if (Model.Questions.Count == 0)
+@if (Model.Started)
 {
-    <p class="muted">Заданий пока нет: выбери книги в Главном зале или дождись наполнения предмета.</p>
+    <div class="paper trial-box">
+        <div id="trialBox"></div>
+    </div>
+    <script type="application/json" id="trialData">@Json.Serialize(new { questions = Model.Questions, pass = pass, bonus = Model.BonusXp, count = Model.Count, subjectId = Model.SubjectId })</script>
 }
 else
 {
-    <div class="paper" style="max-width:760px">
-        <div id="quiz" data-source="trial"></div>
-    </div>
-    <script type="application/json" id="quizData">@Json.Serialize(Model.Questions)</script>
+    <p class="muted">Выбери Первооснову и длину испытания. Победа засчитывается от @pass% верных ответов, а безошибочное прохождение приносит бонусный опыт.</p>
+
+    @if (Model.Subjects.Count == 0)
+    {
+        <p class="muted">Сначала выбери хотя бы одну книгу в <a class="gold" asp-controller="Home" asp-action="Hall">Главном зале</a>.</p>
+    }
+    else
+    {
+        @if (asked)
+        {
+            <p class="field-err">Для такого выбора пока нет заданий. Попробуй другую Первооснову.</p>
+        }
+        <form class="card trial-setup" method="get" asp-action="Trials">
+            <input type="hidden" name="start" value="true" />
+            <h3>1. Предмет</h3>
+            <div class="chips">
+                <label class="chip"><input type="radio" name="subjectId" value="" checked="@(Model.SubjectId == null)" /><span>Все мои книги</span></label>
+                @foreach (var s in Model.Subjects)
+                {
+                    <label class="chip"><input type="radio" name="subjectId" value="@s.Id" checked="@(Model.SubjectId == s.Id)" /><span>@s.Name</span></label>
+                }
+            </div>
+            <h3>2. Длина испытания</h3>
+            <div class="trial-len">
+                <label class="chip"><input type="radio" name="count" value="5" checked="@(Model.Count != 10)" /><span>5 заданий<small>безошибочно: +@EgeMania.Services.GameService.TrialBonus(5) XP</small></span></label>
+                <label class="chip"><input type="radio" name="count" value="10" checked="@(Model.Count == 10)" /><span>10 заданий<small>безошибочно: +@EgeMania.Services.GameService.TrialBonus(10) XP</small></span></label>
+            </div>
+            <button class="btn btn-gold wide" type="submit">Начать испытание</button>
+        </form>
+    }
 }

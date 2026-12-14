@@ -9,6 +9,60 @@
         public const string Boss = "boss";
     }
 
+    // ---------- Общие правила игры ----------
+    public static class GameRules
+    {
+        public const int TrialPassPercent = 75;      // порог зачёта в Зале испытаний
+        public const int BossCooldownMinutes = 5;    // пауза после поражения в бою
+        public const string SiteVersion = "1.0.0 Beta";
+    }
+
+    // ---------- Подписка Академии (демо, без реальной оплаты) ----------
+    public class SubscriptionPlan
+    {
+        public string Code { get; init; } = "";
+        public string Title { get; init; } = "";
+        public int Months { get; init; }
+        public int DiscountPercent { get; init; }
+
+        public int FullPrice => SubscriptionPlans.MonthlyPrice * Months;
+        public int Price => (int)Math.Round(FullPrice * (100 - DiscountPercent) / 100m, MidpointRounding.AwayFromZero);
+        public int PerMonth => (int)Math.Round(Price / (decimal)Months, MidpointRounding.AwayFromZero);
+        public int Savings => FullPrice - Price;
+    }
+
+    public static class SubscriptionPlans
+    {
+        public const int MonthlyPrice = 490;   // рублей за 1 месяц
+
+        public static readonly SubscriptionPlan[] All =
+        {
+            new() { Code = "1m", Title = "1 месяц",   Months = 1,  DiscountPercent = 0 },
+            new() { Code = "3m", Title = "3 месяца",  Months = 3,  DiscountPercent = 15 },
+            new() { Code = "1y", Title = "1 год",     Months = 12, DiscountPercent = 30 }
+        };
+
+        public static SubscriptionPlan? Find(string? code) => All.FirstOrDefault(p => p.Code == code);
+    }
+
+    // ---------- Тематические аватарки ----------
+    public static class Avatars
+    {
+        public static readonly (string Code, string Title)[] All =
+        {
+            ("hat",     "Шляпа мага"),
+            ("owl",     "Мудрая сова"),
+            ("crystal", "Кристалл знаний"),
+            ("tome",    "Древний том"),
+            ("flask",   "Колба алхимика"),
+            ("rune",    "Руна Академии"),
+            ("crown",   "Корона наставника"),
+            ("wand",    "Волшебная палочка")
+        };
+
+        public static bool IsValid(string? code) => All.Any(a => a.Code == code);
+    }
+
     public static class Ranks
     {
         private static readonly (int Xp, string Title)[] Table =
@@ -45,12 +99,16 @@
         public string Email { get; set; } = string.Empty;
         public string PasswordHash { get; set; } = string.Empty;
         public int Xp { get; set; }
-        public int Hearts { get; set; } = 3;
+        public int Hearts { get; set; } = 3;          // колонка осталась в БД; сердца теперь живут только в бою
         public bool IsPremium { get; set; }
         public bool FinalBossDefeated { get; set; }
         public int StreakDays { get; set; }
         public DateOnly? LastActivityDate { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public string AvatarCode { get; set; } = "hat";
+        public string? SubscriptionPlan { get; set; }              // 1m | 3m | 1y | null
+        public DateTime? FinalBossCooldownUntil { get; set; }      // пауза перед реваншем с Великим Искусителем
 
         public List<UserSubject> Subjects { get; set; } = new();
         public List<UserProgress> Progress { get; set; } = new();
@@ -99,7 +157,7 @@
         public string Title { get; set; } = string.Empty;
         public int? EgeTaskNumber { get; set; }
         public string? TheoryHtml { get; set; }
-        public string? FormulaText { get; set; }
+        public string? FormulaText { get; set; }     // теперь HTML: <sup>, <sub>, <br>
         public string? RememberText { get; set; }
         public int XpReward { get; set; } = 10;
 
@@ -140,6 +198,7 @@
         public bool BossDefeated { get; set; }
         public bool ArtifactObtained { get; set; }
         public DateTime? BossDefeatedAt { get; set; }
+        public DateTime? BossCooldownUntil { get; set; }       // пауза перед реваншем с колдуном
 
         public User User { get; set; } = null!;
         public Subject Subject { get; set; } = null!;
