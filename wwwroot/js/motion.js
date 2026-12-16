@@ -11,16 +11,6 @@
 
     const snowOn = () => get('egemania-snow', '1') === '1' && get('egemania-motion', '1') !== '0' && !reduce;
 
-    function resize() {
-        if (!cv) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = window.innerWidth; H = window.innerHeight;
-        cv.width = W * dpr; cv.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const n = Math.min(110, Math.round(W / 14));
-        while (flakes.length < n) flakes.push(newFlake(true));
-        flakes.length = n;
-    }
     function newFlake(anywhere) {
         return {
             x: Math.random() * W,
@@ -30,6 +20,16 @@
             vx: (Math.random() - .5) * .3,
             ph: Math.random() * Math.PI * 2
         };
+    }
+    function resize() {
+        if (!cv) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        cv.width = W * dpr; cv.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const n = Math.min(110, Math.round(W / 14));
+        while (flakes.length < n) flakes.push(newFlake(true));
+        flakes.length = n;
     }
     function frame() {
         ctx.clearRect(0, 0, W, H);
@@ -88,9 +88,9 @@
     window.addEventListener('pageshow', e => { if (e.persisted) document.body.classList.remove('leaving'); });
 
     // ---------- Анимация попаданий в бою ----------
-    const prev = window.fetch.bind(window);
+    const prevFetch = window.fetch.bind(window);
     window.fetch = async function (...args) {
-        const r = await prev(...args);
+        const r = await prevFetch(...args);
         try {
             const url = String(args[0] && args[0].url ? args[0].url : args[0]);
             if (url.indexOf('/Battle/Answer') !== -1) {
@@ -105,15 +105,33 @@
         return r;
     };
 
-    // ---------- Потерянная серия: закладка сама раскрывается один раз за сессию ----------
-    const sb = document.getElementById('streakBtn');
-    if (sb && sb.dataset.lost === '1') {
-        let seen = false;
-        try { seen = sessionStorage.getItem('egemania-lost-seen') === '1'; } catch (e) { }
-        if (!seen) {
-            try { sessionStorage.setItem('egemania-lost-seen', '1'); } catch (e) { }
-            setTimeout(() => sb.click(), 1000);
+    // ---------- Линия пути: перерисовка после анимации появления узлов ----------
+    const redraw = () => { try { if (typeof drawTrail === 'function') drawTrail(); } catch (e) { } };
+    window.addEventListener('load', () => setTimeout(redraw, 900));
+    document.addEventListener('animationend', e => {
+        if (e.target.classList && e.target.classList.contains('pn-row')) redraw();
+    }, true);
+
+    // ---------- Модалка достижения: убираем «Прогресс: undefined» ----------
+    // (обработчик academy.js вешается раньше и отрабатывает первым, наш идёт следом)
+    document.querySelectorAll('.medal').forEach(b => b.addEventListener('click', () => {
+        const t = document.getElementById('achText');
+        if (t) t.textContent = t.textContent.replace(/\n?Прогресс: undefined/, '');
+    }));
+
+    // ---------- Закладка серии ----------
+    const sb = document.getElementById('streakBtn'), sheet = document.getElementById('streakSheet');
+    if (sb && sheet) {
+        sb.addEventListener('click', () => setTimeout(() => {
+            sb.setAttribute('aria-expanded', sheet.classList.contains('open') ? 'true' : 'false');
+        }, 0));
+        if (sb.dataset.lost === '1') {
+            let seen = false;
+            try { seen = sessionStorage.getItem('egemania-lost-seen') === '1'; } catch (e) { }
+            if (!seen) {
+                try { sessionStorage.setItem('egemania-lost-seen', '1'); } catch (e) { }
+                setTimeout(() => sb.click(), 1000);
+            }
         }
     }
 })();
-//

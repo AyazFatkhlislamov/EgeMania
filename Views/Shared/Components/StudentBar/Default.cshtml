@@ -1,4 +1,15 @@
 ﻿@model StudentBarVm
+@functions {
+    static string Days(int n)
+    {
+        var a = Math.Abs(n) % 100;
+        var b = a % 10;
+        if (a > 10 && a < 20) return "дней";
+        if (b == 1) return "день";
+        if (b >= 2 && b <= 4) return "дня";
+        return "дней";
+    }
+}
 @{
     var code = string.IsNullOrWhiteSpace(Model.AvatarCode) ? "hat" : Model.AvatarCode;
     var days = Model.StreakDays;
@@ -6,6 +17,8 @@
     var lostDays = ViewData["LostDays"] is int ld ? ld : 0;
     var groups = days / 5;
     var rest = days % 5;
+    var milestones = new[] { (3, "Три дня огня"), (7, "Серия 7 дней"), (30, "Неугасимый огонь") };
+    var next = milestones.FirstOrDefault(m => m.Item1 > days);
 }
 <a class="brand top-brand" asp-controller="Home" asp-action="Hall"><img src="~/img/Logo.jpg" width="28" height="28" alt="" style="border-radius:6px;" />ЕГЭ-мания — Великая Академия</a>
 
@@ -16,46 +29,52 @@
 </a>
 
 <div class="top-r">
-    <button type="button" class="streak-btn @(lost ? "lost" : "")" id="streakBtn" data-days="@days" data-lost="@(lost ? 1 : 0)" title="@(lost ? "Серия потеряна" : "Серия дней")">
+    <button type="button" class="streak-btn @(lost ? "lost" : "")" id="streakBtn" data-days="@days" data-lost="@(lost ? 1 : 0)"
+            aria-expanded="false" aria-controls="streakSheet" title="@(lost ? "Серия потеряна" : "Серия дней")">
         <svg class="ic"><use href="#i-bookmark" /></svg><span>@days</span>
     </button>
     <a class="pill" asp-controller="Academy" asp-action="Artifacts">Артефакты: @Model.Artifacts / 4</a>
 </div>
 
-<div class="sheet" id="streakSheet" aria-hidden="true">
-    <div class="sheet-box">
-        <div class="sheet-in">
-            <div class="sheet-scroll">
+<div class="streak-sheet @(lost ? "is-lost" : "")" id="streakSheet" aria-hidden="true">
+    <div class="ss-rod"></div>
+    <div class="ss-cloth">
+        <div class="ss-fill">
+            <div class="ss-body">
                 @if (lost)
                 {
-                    <div class="sheet-title">Серия потеряна</div>
-                    <div class="sheet-num">@lostDays</div>
-                    <p class="cap sheet-note">Ты пропустил день, и огонь погас. Верни серию из @lostDays дн. или начни заново.</p>
-                    <form asp-controller="Streak" asp-action="Restore" method="post">
-                        <button class="btn btn-gold sm wide" type="submit">Возобновить серию</button>
+                    <span class="ss-kicker">Серия потеряна</span>
+                    <div class="ss-num">@lostDays</div>
+                    <span class="ss-sub">@Days(lostDays) подряд было</span>
+                    <div class="ss-divider"><i></i></div>
+                    <p class="ss-note">Ты пропустил день, и огонь погас. Верни серию или начни заново.</p>
+                    <form asp-controller="Streak" asp-action="Restore" method="post" class="ss-form">
+                        <button class="ss-btn gold" type="submit">Возобновить серию</button>
                     </form>
-                    <form asp-controller="Streak" asp-action="Restart" method="post" style="margin-top:8px">
-                        <button class="btn btn-line sm wide" type="submit">Начать заново</button>
+                    <form asp-controller="Streak" asp-action="Restart" method="post" class="ss-form">
+                        <button class="ss-btn line" type="submit">Начать заново</button>
                     </form>
                 }
                 else
                 {
-                    <div class="sheet-title">Серия дней</div>
-                    <div class="sheet-num">@days</div>
+                    <span class="ss-kicker">Серия дней</span>
+                    <div class="ss-num">@days</div>
+                    <span class="ss-sub">@(days == 0 ? "огонь ещё не зажжён" : Days(days) + " подряд")</span>
+                    <div class="ss-divider"><i></i></div>
                     @if (days == 0)
                     {
-                        <p class="cap sheet-note">Серия начнётся с первого занятия сегодня.</p>
+                        <p class="ss-note">Серия начнётся с первого занятия сегодня.</p>
                     }
                     else
                     {
-                        <div class="tallies">
+                        <div class="ss-tallies">
                             @for (var g = 0; g < groups; g++)
                             {
-                                <span class="tg full"><i></i><i></i><i></i><i></i></span>
+                                <span class="ss-tg full" style="--g:@g"><i></i><i></i><i></i><i></i></span>
                             }
                             @if (rest > 0)
                             {
-                                <span class="tg">
+                                <span class="ss-tg" style="--g:@groups">
                                     @for (var k = 0; k < rest; k++)
                                     {
                                         <i></i>
@@ -63,6 +82,10 @@
                                 </span>
                             }
                         </div>
+                    }
+                    @if (next.Item1 > 0)
+                    {
+                        <p class="ss-next">До награды «@next.Item2»: ещё @(next.Item1 - days) @Days(next.Item1 - days)</p>
                     }
                 }
             </div>

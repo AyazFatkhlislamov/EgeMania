@@ -38,12 +38,6 @@
     }
 }
 
-@keyframes barIn {
-    from {
-        transform: scaleY(0)
-    }
-}
-
 @keyframes barGrow {
     from {
         width: 0
@@ -54,13 +48,6 @@
     from {
         opacity: 0;
         transform: translateX(40px) scale(.96)
-    }
-}
-
-@keyframes toastOut {
-    to {
-        opacity: 0;
-        transform: translateX(30px)
     }
 }
 
@@ -122,12 +109,6 @@
     }
 }
 
-@keyframes spinSlow {
-    to {
-        transform: rotate(360deg)
-    }
-}
-
 @keyframes lostPulse {
     0%,100% {
         box-shadow: 0 0 0 0 rgba(239,100,80,.55)
@@ -166,7 +147,7 @@
     }
 
     30% {
-        filter: brightness(2) drop-shadow(0 0 14px rgba(197,161,91, .7))
+        filter: brightness(1.9) drop-shadow(0 0 14px rgba(197,161,91,.7))
     }
 
     100% {
@@ -184,13 +165,29 @@
     }
 }
 
-/* ---------- Появление страниц и карточек ---------- */
+@keyframes stick
+Grow {
+    from
+
+{
+    transform: scaleY(0)
+}
+
+to {
+    transform: scaleY(1)
+}
+
+}
+
+/* ---------- Появление страниц и карточек ----------
+   fill-mode "backwards": после показа анимация ничего не удерживает,
+   поэтому hover-эффекты и position:fixed внутри main работают как обычно */
 body {
     animation: pageIn .35s var(--ease)
 }
 
 main > * {
-    animation: rise .55s var(--ease) both
+    animation: rise .55s var(--ease) backwards
 }
 
 main > :nth-child(2) {
@@ -205,41 +202,29 @@ main > :nth-child(4) {
     animation-delay: .15s
 }
 
-main > :nth-child(5) {
+main > :nth-child(n+5) {
     animation-delay: .2s
 }
 
-main > :nth-child(n+6) {
-    animation-delay: .25s
+.books > *, .tiles > *, .plans3 > *, .set-sec, .medals > *, .slots > *, .list > *, .pn-row {
+    animation: popIn .5s var(--ease) backwards
 }
 
-.books > *, .tiles > *, .plans3 > *, .set-sec, .medals > *, .slots > *, .list > * {
-    animation: popIn .5s var(--ease) both
-}
+    .books > :nth-child(2), .tiles > :nth-child(2), .plans3 > :nth-child(2), .medals > :nth-child(2), .slots > :nth-child(2), .pn-row:nth-child(3) {
+        animation-delay: .06s
+    }
 
-.books > :nth-child(2), .tiles > :nth-child(2), .plans3 > :nth-child(2), .medals > :nth-child(2), .slots > :nth-child(2) {
-    animation-delay: .06s
-}
+    .books > :nth-child(3), .tiles > :nth-child(3), .plans3 > :nth-child(3), .medals > :nth-child(3), .slots > :nth-child(3), .pn-row:nth-child(4) {
+        animation-delay: .12s
+    }
 
-.books > :nth-child(3), .tiles > :nth-child(3), .plans3 > :nth-child(3), .medals > :nth-child(3), .slots > :nth-child(3) {
-    animation-delay: .12s
-}
+    .books > :nth-child(4), .tiles > :nth-child(4), .medals > :nth-child(4), .slots > :nth-child(4), .pn-row:nth-child(5) {
+        animation-delay: .18s
+    }
 
-.books > :nth-child(4), .tiles > :nth-child(4), .medals > :nth-child(4), .slots > :nth-child(4) {
-    animation-delay: .18s
-}
-
-.books > :nth-child(5), .tiles > :nth-child(5), .medals > :nth-child(5) {
-    animation-delay: .24s
-}
-
-.books > :nth-child(6), .tiles > :nth-child(6), .medals > :nth-child(6) {
-    animation-delay: .3s
-}
-
-.books > :nth-child(n+7), .tiles > :nth-child(n+7), .medals > :nth-child(n+7) {
-    animation-delay: .36s
-}
+    .books > :nth-child(n+5), .tiles > :nth-child(n+5), .medals > :nth-child(n+5), .pn-row:nth-child(n+6) {
+        animation-delay: .24s
+    }
 
 /* Плавный уход со страницы */
 body.leaving main {
@@ -254,7 +239,6 @@ body.leaving main {
     flex-direction: column;
     gap: 6px;
     background: linear-gradient(180deg,#1f1813 0%,#161210 55%,#110d0b 100%);
-    border-right: 1px solid var(--line);
     box-shadow: 6px 0 30px rgba(0,0,0,.28)
 }
 
@@ -275,78 +259,67 @@ body.leaving main {
     opacity: .8
 }
 
-.side nav {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    flex: 1
+.side nav a {
+    position: relative;
+    gap: 12px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 12px;
+    transition: background .25s, color .25s, transform .25s var(--ease);
+    animation: navIn .5s var(--ease) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms + 120ms)
 }
 
-    .side nav a {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 12px 8px 8px;
-        border-radius: 12px;
-        color: var(--muted);
-        transition: background .25s, color .25s, transform .25s var(--ease);
-        animation: navIn .5s var(--ease) both;
-        animation-delay: calc(var(--i, 0) * 60ms + 120ms)
+    .side nav a:hover {
+        background: rgba(197,161,91,.09);
+        transform: translateX(4px)
     }
 
-        .side nav a:hover {
-            background: rgba(197,161,91,.09);
-            color: var(--text);
-            transform: translateX(4px)
-        }
-
-        .side nav a.on {
-            color: var(--gold);
-            font-weight: 600;
-            background: linear-gradient(90deg,rgba(197,161,91,.24),rgba(197,161,91,.03))
-        }
-
-            .side nav a.on::before {
-                content: "";
-                position: absolute;
-                left: -10px;
-                top: 20%;
-                bottom: 20%;
-                width: 3px;
-                border-radius: 3px;
-                background: var(--gold);
-                box-shadow: 0 0 10px var(--gold)
-            }
-
-.nv-ic {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: rgba(255,255,255,.04);
-    border: 1px solid var(--line);
-    flex: none;
-    transition: background .25s, color .25s, transform .3s var(--spring), border-color .25s
-}
-
-    .nv-ic .ic {
-        width: 18px;
-        height: 18px
+    .side nav a.on {
+        color: var(--gold);
+        font-weight: 600;
+        background: linear-gradient(90deg,rgba(197,161,91,.24),rgba(197,161,91,.03))
     }
 
-.side nav a:hover .nv-ic {
-    transform: rotate(-6deg) scale(1.08);
-    border-color: var(--gold)
-}
+        .side nav a.on::before {
+            content: "";
+            position: absolute;
+            left: -14px;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            border-radius: 3px;
+            background: var(--gold);
+            box-shadow: 0 0 10px var(--gold)
+        }
 
-.side nav a.on .nv-ic {
-    background: var(--gold);
-    color: #1B1512;
-    border-color: var(--gold);
-    box-shadow: 0 0 14px rgba(197,161,91,.45)
-}
+    .side nav a .nv-ic {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: rgba(255,255,255,.04);
+        border: 1px solid var(--line);
+        flex: none;
+        transition: background .25s, color .25s, transform .3s var(--spring), border-color .25s
+    }
+
+        .side nav a .nv-ic .ic {
+            width: 18px;
+            height: 18px
+        }
+
+    .side nav a:hover .nv-ic {
+        transform: rotate(-6deg) scale(1.08);
+        border-color: var(--gold)
+    }
+
+    .side nav a.on .nv-ic {
+        background: var(--gold);
+        color: #1B1512;
+        border-color: var(--gold);
+        box-shadow: 0 0 14px rgba(197,161,91,.45)
+    }
 
 .side-foot {
     margin-top: auto;
@@ -369,17 +342,53 @@ body.leaving main {
     box-shadow: 6px 0 24px rgba(120,90,30,.1)
 }
 
-[data-theme="light"] .nv-ic {
-    background: #fff;
-    border-color: #E3D6B6
-}
+    [data-theme="light"] .side nav a .nv-ic {
+        background: #fff;
+        border-color: #E3D6B6
+    }
 
-[data-theme="light"] .side nav a.on {
-    color: #7A5A18
-}
+    [data-theme="light"] .side nav a.on {
+        color: #7A5A18
+    }
 
-[data-theme="light"] .side nav a:hover {
-    background: rgba(197,161,91,.16)
+        [data-theme="light"] .side nav a.on .nv-ic {
+            color: #1B1512
+        }
+
+    [data-theme="light"] .side nav a:hover {
+        background: rgba(197,161,91,.16)
+    }
+
+/* Мобильная раскладка из site.css (нижняя полоса) не должна ломаться */
+@media (max-width: 820px) {
+    .side {
+        flex-direction: row;
+        gap: 0;
+        background: var(--bg);
+        box-shadow: none
+    }
+
+    [data-theme="light"] .side {
+        background: #FFFBF1
+    }
+
+    .side-label, .side-foot {
+        display: none
+    }
+
+    .side nav {
+        flex-direction: row;
+        justify-content: space-around
+    }
+
+        .side nav a {
+            padding: 4px 8px;
+            animation: none
+        }
+
+            .side nav a.on::before {
+                display: none
+            }
 }
 
 /* ---------- Кнопки, карточки, формы ---------- */
@@ -404,16 +413,16 @@ body.leaving main {
     box-shadow: 0 8px 22px rgba(124,58,237,.4)
 }
 
-.plan-c, .medal, .slot, .tiles > *, .icon-btn {
+.plan-c, .slot, .tiles > *, .icon-btn {
     transition: transform .25s var(--ease), box-shadow .25s, border-color .25s
 }
 
-    .plan-c:hover, .medal:hover, .tiles > a:hover {
+    .plan-c:hover, .tiles > a:hover {
         transform: translateY(-4px);
         box-shadow: 0 12px 26px rgba(0,0,0,.28)
     }
 
-[data-theme="light"] .plan-c:hover, [data-theme="light"] .medal:hover {
+[data-theme="light"] .plan-c:hover {
     box-shadow: 0 12px 24px rgba(120,90,30,.2)
 }
 
@@ -426,7 +435,6 @@ body.leaving main {
 }
 
     .inp:focus {
-        outline: none;
         border-color: var(--gold);
         box-shadow: 0 0 0 3px rgba(197,161,91,.25)
     }
@@ -439,40 +447,67 @@ body.leaving main {
         transform: translateY(-2px)
     }
 
-.back-link {
-    transition: color .2s, transform .25s var(--ease)
-}
-
-    .back-link:hover {
-        transform: translateX(-4px)
-    }
-
 .bar i {
-    animation: barGrow 1s var(--ease) both;
+    animation: barGrow 1s var(--ease) backwards;
     transition: width .6s var(--ease)
 }
 
+/* ---------- Достижения: поднимается только круг, без прямоугольника ---------- */
+.medal {
+    transition: none;
+    transform: none;
+    box-shadow: none;
+    outline: none;
+    -webkit-tap-highlight-color: transparent
+}
+
+    .medal:hover {
+        transform: none;
+        box-shadow: none;
+        background: none
+    }
+
+    .medal .m {
+        transition: transform .25s var(--spring), box-shadow .25s
+    }
+
+    .medal:hover .m {
+        transform: translateY(-3px) scale(1.06)
+    }
+
+    .medal:not(.on):hover .m {
+        box-shadow: 0 6px 12px rgba(90,60,20,.28)
+    }
+
+    .medal.on:hover .m {
+        box-shadow: 0 0 20px rgba(197,161,91,.85)
+    }
+
+    .medal:focus-visible .m {
+        outline: 2px solid var(--violet);
+        outline-offset: 3px
+    }
+
 /* ---------- Уведомления и ошибки ---------- */
 .toast {
-    animation: toastIn .45s var(--spring) both;
-    border-left: 3px solid var(--gold)
+    animation: toastIn .45s var(--spring) backwards;
+    border-left: 3px solid rgba(255,255,255,.55)
 }
 
     .toast.bad {
-        border-left-color: #f87171;
-        animation: toastIn .45s var(--spring) both, shakeX .5s .45s
+        animation: toastIn .45s var(--spring) backwards, shakeX .5s .45s
     }
 
 .fb {
-    animation: rise .35s var(--ease) both
+    animation: rise .35s var(--ease) backwards
 }
 
     .fb.ok {
-        animation: rise .35s var(--ease) both, okPulse .9s .1s
+        animation: rise .35s var(--ease) backwards, okPulse .9s .1s
     }
 
     .fb.bad {
-        animation: rise .35s var(--ease) both, shakeX .5s, badFlash .9s
+        animation: rise .35s var(--ease) backwards, shakeX .5s, badFlash .9s
     }
 
 .opt {
@@ -484,12 +519,11 @@ body.leaving main {
     }
 
     .opt:has(input:checked) {
-        animation: optPick .2s;
-        border-color: var(--gold)
+        animation: optPick .2s
     }
 
 .hintbox {
-    animation: rise .4s var(--ease) both
+    animation: rise .4s var(--ease) backwards
 }
 
 /* ---------- Модальные окна ---------- */
@@ -498,14 +532,10 @@ body.leaving main {
 }
 
     .modal.open .modal-card {
-        animation: popIn .35s var(--spring)
+        animation: popIn .35s var(--spring) backwards
     }
 
 /* ---------- Путь и бой ---------- */
-.pn-row {
-    animation: popIn .5s var(--ease) both
-}
-
 .pn {
     transition: transform .25s var(--spring), box-shadow .25s
 }
@@ -538,7 +568,7 @@ body.leaving main {
         transform: scale(.8)
     }
 
-/* ---------- Закладка серии дней ---------- */
+/* ---------- Кнопка-закладка серии ---------- */
 .streak-btn {
     transition: transform .2s var(--spring), box-shadow .25s
 }
@@ -559,19 +589,6 @@ body.leaving main {
             stroke: #ef6450
         }
 
-.sheet-note {
-    color: #A9B7CC
-}
-
-.sheet-scroll form {
-    margin: 0
-}
-
-.sheet-scroll .btn.wide {
-    width: 100%
-}
-
-/* Светлая тема: лента серии больше не тёмно-синяя */
 [data-theme="light"] .streak-btn {
     background: #FFF3D0;
     color: #5a4316;
@@ -598,40 +615,280 @@ body.leaving main {
             stroke: #d9573f
         }
 
-[data-theme="light"] .sheet-in {
-    background: linear-gradient(180deg,#FFF8E6,#F7E9C4)
+/* ---------- Шторка серии: подвешена на золотой штанге ----------
+   Позицию (top/left) и высоту (--sh) по-прежнему задаёт academy.js,
+   открытие по классу .open тоже его. Здесь только внешний вид. */
+.streak-sheet {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    width: 210px;
+    height: 0;
+    overflow: hidden;
+    z-index: 75;
+    pointer-events: none;
+    transition: height .85s var(--ease)
 }
 
-[data-theme="light"] .sheet-box {
+    .streak-sheet.open {
+        height: var(--sh, 60vh);
+        pointer-events: auto
+    }
+
+.ss-rod {
+    position: relative;
+    z-index: 2;
+    height: 10px;
+    margin: 0 -4px;
+    border-radius: 5px;
+    background: linear-gradient(#E8CD86,#B8912F 55%,#8F6F25);
+    box-shadow: 0 3px 8px rgba(0,0,0,.35)
+}
+
+.ss-cloth {
+    position: relative;
+    height: calc(var(--sh, 60vh) - 10px);
+    margin-top: -2px;
     background: #C5A15B;
-    filter: drop-shadow(0 10px 18px rgba(120,90,30,.35))
+    clip-path: polygon(0 0,100% 0,100% 100%,50% calc(100% - 46px),0 100%)
 }
 
-[data-theme="light"] .sheet-scroll {
+.ss-fill {
+    position: absolute;
+    inset: 3px 3px 4px 3px;
+    background: linear-gradient(180deg,#1B3560,#162C4E 40%,#122443);
+    clip-path: polygon(0 0,100% 0,100% 100%,50% calc(100% - 46px),0 100%)
+}
+
+.ss-body {
+    position: absolute;
+    inset: 0 0 46px 0;
+    overflow-y: auto;
+    padding: 20px 16px 8px;
+    text-align: center;
+    color: #F5F2ED
+}
+
+    .ss-body::-webkit-scrollbar {
+        width: 6px
+    }
+
+    .ss-body::-webkit-scrollbar-thumb {
+        background: #C5A15B;
+        border-radius: 3px
+    }
+
+.ss-kicker {
+    display: block;
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: #E3C47F
+}
+
+.ss-num {
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-top: 4px
+}
+
+.ss-sub {
+    display: block;
+    font-size: 13px;
+    color: #A9B7CC
+}
+
+.ss-divider {
+    height: 1px;
+    margin: 14px 10px;
+    background: linear-gradient(90deg,transparent,#C5A15B,transparent)
+}
+
+    .ss-divider i {
+        display: none
+    }
+
+.ss-note, .ss-next {
+    margin: 0 0 12px;
+    font-size: 13px;
+    line-height: 20px;
+    color: #C3CEDF
+}
+
+.ss-next {
+    margin-top: 18px;
+    font-size: 12px;
+    color: #E3C47F
+}
+
+.ss-form {
+    margin: 0 0 8px
+}
+
+.ss-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid #C5A15B;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: transform .18s var(--ease), box-shadow .25s, background .25s
+}
+
+    .ss-btn:hover {
+        transform: translateY(-2px)
+    }
+
+    .ss-btn.gold {
+        background: #C5A15B;
+        color: #1B1512
+    }
+
+        .ss-btn.gold:hover {
+            box-shadow: 0 6px 16px rgba(197,161,91,.45)
+        }
+
+    .ss-btn.line {
+        background: transparent;
+        color: #F5F2ED
+    }
+
+        .ss-btn.line:hover {
+            background: rgba(197,161,91,.14)
+        }
+
+.ss-tallies {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 18px 4px;
+    justify-items: center;
+    padding: 0 4px
+}
+
+.ss-tg {
+    position: relative;
+    display: inline-flex;
+    gap: 6px;
+    height: 24px
+}
+
+    .ss-tg i {
+        display: block;
+        width: 3px;
+        background: #C5A15B;
+        border-radius: 2px;
+        transform-origin: bottom
+    }
+
+    .ss-tg.full::after {
+        content: "";
+        position: absolute;
+        left: -5px;
+        right: -5px;
+        top: 50%;
+        height: 3px;
+        margin-top: -1px;
+        background: #C5A15B;
+        border-radius: 2px;
+        transform: rotate(-26deg)
+    }
+
+.streak-sheet.open .ss-tg i {
+    animation: stickGrow .35s var(--ease) backwards;
+    animation-delay: calc(var(--g, 0) * 90ms + 600ms)
+}
+
+.streak-sheet.open .ss-tg.full::after {
+    animation: fadeIn .3s ease backwards;
+    animation-delay: calc(var(--g, 0) * 90ms + 950ms)
+}
+
+.streak-sheet.open .ss-num {
+    animation: popIn .5s var(--spring) .25s backwards
+}
+
+/* Потерянная серия */
+.is-lost .ss-cloth {
+    background: #d9573f
+}
+
+.is-lost .ss-fill {
+    background: linear-gradient(#3a1a1d,#2b1215)
+}
+
+.is-lost .ss-kicker {
+    color: #ff9d8a
+}
+
+.is-lost .ss-num {
+    color: #ffb4a3
+}
+
+/* Светлая тема: шторка кремовая, не тёмно-синяя */
+[data-theme="light"] .ss-cloth {
+    background: #C5A15B
+}
+
+[data-theme="light"] .ss-fill {
+    background: linear-gradient(#FFF9E8,#F7E9C4)
+}
+
+[data-theme="light"] .ss-body {
     color: #2A2119
 }
 
-[data-theme="light"] .sheet-title {
+[data-theme="light"] .ss-kicker {
     color: #8F6F25
 }
 
-[data-theme="light"] .sheet-note {
+[data-theme="light"] .ss-sub {
+    color: #7C6D5A
+}
+
+[data-theme="light"] .ss-note {
     color: #6b5a3f
 }
 
-[data-theme="light"] .tg i {
+[data-theme="light"] .ss-next {
+    color: #8F6F25
+}
+
+[data-theme="light"] .ss-tg i, [data-theme="light"] .ss-tg.full::after {
     background: #8F6F25
 }
 
-[data-theme="light"] .tg.full::after {
-    background: #8F6F25
+[data-theme="light"] .ss-btn.line {
+    color: #2A2119;
+    border-color: #B8912F
 }
 
-[data-theme="light"] .sheet-scroll::-webkit-scrollbar-thumb {
+    [data-theme="light"] .ss-btn.line:hover {
+        background: rgba(197,161,91,.2)
+    }
+
+[data-theme="light"] .ss-body::-webkit-scrollbar-thumb {
     background: #B8912F
 }
 
-/* ---------- Снег ---------- */
+[data-theme="light"] .is-lost .ss-cloth {
+    background: #d9573f
+}
+
+[data-theme="light"] .is-lost .ss-fill {
+    background: linear-gradient(#FFF0EA,#FBDDD3)
+}
+
+[data-theme="light"] .is-lost .ss-kicker {
+    color: #b53a24
+}
+
+[data-theme="light"] .is-lost .ss-num {
+    color: #8f2a18
+}
+
+/* ---------- Снег (ниже шторки и модалок) ---------- */
 #snow {
     position: fixed;
     inset: 0;

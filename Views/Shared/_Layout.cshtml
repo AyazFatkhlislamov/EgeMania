@@ -5,7 +5,6 @@
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
     var act = ViewContext.RouteData.Values["action"]?.ToString();
     var landing = ctrl == "Home" && act == "Index";
-    var showBack = auth && !(ctrl == "Home" && act == "Hall") && ctrl != "Battle" && (ViewData["NoBack"] as bool?) != true;
     var navIdx = 0;
     var menu = new[]
     {
@@ -41,7 +40,7 @@
         <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3M12 14v4M8 20h8" /></symbol>
         <symbol id="i-altar" viewBox="0 0 24 24"><path d="M4 20h16M6 20v-4h12v4M8 16v-4h8v4M10 12V8h4v4" /></symbol>
         <symbol id="i-user" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" /></symbol>
-        <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1.5.5-2-4-2-1 2h-2l-1-2-4 2 .5 2L5 8.500 3 8l-2 4 2 1v2l-2 1 2 4 2-.5L6.500 21l-.5 2 4 2 1-2h2l1 2 4-2-.5-2 1.500-1.500 2 .5 2-4-2-1z" transform="scale(.85) translate(2 0)" /></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></symbol>
         <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.5-8 11-8 11z" /></symbol>
         <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 8h6M9 12h6M9 16h4" /></symbol>
         <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20L15 9M14 3v3M12.5 4.5h3M19 9v3M17.5 10.5h3M19 3v2" /></symbol>
@@ -128,10 +127,6 @@
     </div>
 
     <main>
-        @if (showBack)
-        {
-            <a class="back-link" data-back href="@Url.Action("Hall", "Home")">← Назад</a>
-        }
         @RenderBody()
     </main>
 
